@@ -32,6 +32,8 @@ export class EmailValidator implements IValidator {
 export class OrderIdValidator implements IValidator {
   validate(value: string): string | null {
     if (!value.trim()) return null;
-    return Order.isValidId(Order.normalizeId(value)) ? null : 'Format nomor pesanan: MP-123456.';
+    return Order.isValidId(Order.normalizeId(value))
+      ? null
+      : 'Format nomor pesanan tidak valid (contoh: MP-261104 atau MP-261217120).';
   }
 }

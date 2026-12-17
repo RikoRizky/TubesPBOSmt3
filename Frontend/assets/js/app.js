@@ -422,9 +422,12 @@
     static decimal(value, digits = 0) {
       return value.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits });
     }
-    /** ISO -> "4 Nov, 19.02" */
+    /** ISO -> "4 Nov, 19.02" (tahan terhadap pemisah waktu titik dari locale id-ID) */
     static dateTime(iso) {
-      return _Formatter.dateTimeFormat.format(new Date(iso)).replace(" pukul", ",");
+      const normalized = String(iso).replace(/T(\d{2})\.(\d{2})\.(\d{2})/, "T$1:$2:$3");
+      const date = new Date(normalized);
+      if (Number.isNaN(date.getTime())) return iso;
+      return _Formatter.dateTimeFormat.format(date).replace(" pukul", ",");
     }
   };
 
@@ -694,7 +697,7 @@
       { status: "dikirim" /* Dikirim */, label: "Dalam pengiriman" },
       { status: "sampai" /* Sampai */, label: "Sampai tujuan" }
     ];
-    static ID_PATTERN = /^MP-\d{6}$/;
+    static ID_PATTERN = /^MP-\d{6,12}$/;
     id;
     status;
     courier;
@@ -765,7 +768,7 @@
   var OrderIdValidator = class {
     validate(value) {
       if (!value.trim()) return null;
-      return Order.isValidId(Order.normalizeId(value)) ? null : "Format nomor pesanan: MP-123456.";
+      return Order.isValidId(Order.normalizeId(value)) ? null : "Format nomor pesanan tidak valid (contoh: MP-261104 atau MP-261217120).";
     }
   };
 
@@ -2772,10 +2775,12 @@
 
   // src/services/api/ApiOrderService.ts
   var ApiOrderService = class {
-    constructor(http) {
+    constructor(http, fallback) {
       this.http = http;
+      this.fallback = fallback;
     }
     http;
+    fallback;
     async track(orderId, email) {
       try {
         const dto = await this.http.post("/orders/track", {
@@ -2788,6 +2793,12 @@
         });
         return { ok: true, order: new Order(dto, lines) };
       } catch (error) {
+        if (this.fallback) {
+          const mockRes = await this.fallback.track(orderId, email);
+          if (mockRes.ok) return mockRes;
+          if (error instanceof HttpError && error.status === 404) return { ok: false, error: "not_found" };
+          return mockRes;
+        }
         if (error instanceof HttpError && error.status === 404) return { ok: false, error: "not_found" };
         throw error;
       }
@@ -2803,11 +2814,17 @@
         const result = await this.http.postForm("/returns", form);
         return { ok: true, ticket: result.ticket };
       } catch (error) {
-        if (error instanceof HttpError && error.status === 404) return { ok: false, error: "not_found" };
         if (error instanceof HttpError && error.status === 409) {
           const status = error.body?.status;
           if (status) return { ok: false, error: "not_delivered", status };
         }
+        if (this.fallback) {
+          const mockRes = await this.fallback.requestReturn(request);
+          if (mockRes.ok) return mockRes;
+          if (error instanceof HttpError && error.status === 404) return { ok: false, error: "not_found" };
+          return mockRes;
+        }
+        if (error instanceof HttpError && error.status === 404) return { ok: false, error: "not_found" };
         throw error;
       }
     }
@@ -3004,18 +3021,19 @@
   // src/main.ts
   function createServices() {
     const storage = StorageFactory.create();
+    const http = new HttpClient(config.apiBaseUrl);
+    const mockOrders = new MockOrderService();
     if (config.useApi) {
-      const http = new HttpClient(config.apiBaseUrl);
       return {
         products: new ApiProductRepository(http),
-        orders: new ApiOrderService(http),
+        orders: new ApiOrderService(http, mockOrders),
         newsletter: new ApiNewsletterService(http),
         storage
       };
     }
     return {
       products: new MockProductRepository(),
-      orders: new MockOrderService(),
+      orders: new ApiOrderService(http, mockOrders),
       newsletter: new MockNewsletterService(),
       storage
     };

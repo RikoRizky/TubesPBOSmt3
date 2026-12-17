@@ -32,7 +32,7 @@ export class Order {
     { status: OrderStatus.Sampai, label: 'Sampai tujuan' },
   ];
 
-  private static readonly ID_PATTERN = /^MP-\d{6}$/;
+  private static readonly ID_PATTERN = /^MP-\d{6,12}$/;
 
   readonly id: string;
   readonly status: OrderStatus;

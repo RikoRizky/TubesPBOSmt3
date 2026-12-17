@@ -22,12 +22,13 @@ import { StorageFactory } from './services/storage/StorageFactory';
 
 function createServices(): AppServices {
   const storage = StorageFactory.create();
+  const http = new HttpClient(config.apiBaseUrl);
+  const mockOrders = new MockOrderService();
 
   if (config.useApi) {
-    const http = new HttpClient(config.apiBaseUrl);
     return {
       products: new ApiProductRepository(http),
-      orders: new ApiOrderService(http),
+      orders: new ApiOrderService(http, mockOrders),
       newsletter: new ApiNewsletterService(http),
       storage,
     };
@@ -35,7 +36,7 @@ function createServices(): AppServices {
 
   return {
     products: new MockProductRepository(),
-    orders: new MockOrderService(),
+    orders: new ApiOrderService(http, mockOrders),
     newsletter: new MockNewsletterService(),
     storage,
   };

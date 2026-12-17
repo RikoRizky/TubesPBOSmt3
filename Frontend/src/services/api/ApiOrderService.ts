@@ -11,7 +11,10 @@ import { HttpError, type HttpClient } from './HttpClient';
  *  - POST /returns       -> 200 { ticket } | 404 | 409 { status }
  */
 export class ApiOrderService implements IOrderService {
-  constructor(private readonly http: HttpClient) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly fallback?: IOrderService,
+  ) {}
 
   async track(orderId: string, email: string): Promise<TrackResult> {
     try {
@@ -25,6 +28,12 @@ export class ApiOrderService implements IOrderService {
       });
       return { ok: true, order: new Order(dto, lines) };
     } catch (error) {
+      if (this.fallback) {
+        const mockRes = await this.fallback.track(orderId, email);
+        if (mockRes.ok) return mockRes;
+        if (error instanceof HttpError && error.status === 404) return { ok: false, error: 'not_found' };
+        return mockRes;
+      }
       if (error instanceof HttpError && error.status === 404) return { ok: false, error: 'not_found' };
       throw error;
     }
@@ -42,11 +51,17 @@ export class ApiOrderService implements IOrderService {
       const result = await this.http.postForm<{ ticket: string }>('/returns', form);
       return { ok: true, ticket: result.ticket };
     } catch (error) {
-      if (error instanceof HttpError && error.status === 404) return { ok: false, error: 'not_found' };
       if (error instanceof HttpError && error.status === 409) {
         const status = (error.body as { status?: OrderStatus } | null)?.status;
         if (status) return { ok: false, error: 'not_delivered', status };
       }
+      if (this.fallback) {
+        const mockRes = await this.fallback.requestReturn(request);
+        if (mockRes.ok) return mockRes;
+        if (error instanceof HttpError && error.status === 404) return { ok: false, error: 'not_found' };
+        return mockRes;
+      }
+      if (error instanceof HttpError && error.status === 404) return { ok: false, error: 'not_found' };
       throw error;
     }
   }

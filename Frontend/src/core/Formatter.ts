@@ -34,8 +34,11 @@ export class Formatter {
     return value.toLocaleString('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
 
-  /** ISO -> "4 Nov, 19.02" */
+  /** ISO -> "4 Nov, 19.02" (tahan terhadap pemisah waktu titik dari locale id-ID) */
   static dateTime(iso: string): string {
-    return Formatter.dateTimeFormat.format(new Date(iso)).replace(' pukul', ',');
+    const normalized = String(iso).replace(/T(\d{2})\.(\d{2})\.(\d{2})/, 'T$1:$2:$3');
+    const date = new Date(normalized);
+    if (Number.isNaN(date.getTime())) return iso;
+    return Formatter.dateTimeFormat.format(date).replace(' pukul', ',');
   }
 }

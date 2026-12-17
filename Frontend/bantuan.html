@@ -915,17 +915,21 @@
       });
     });
 
-    // Otomatis isi formulir lacak jika datang dari klik "Lacak Pesanan" di struk belanja
+    // Otomatis isi & jalankan formulir lacak jika datang dari klik "Lacak Pesanan" di struk belanja
     try {
       const hashPart = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
       const params = new URLSearchParams(window.location.search || hashPart);
       const oId = params.get('order');
       const oEmail = params.get('email');
-      if (oId && document.getElementById('track-order')) {
-        document.getElementById('track-order').value = oId;
-      }
-      if (oEmail && document.getElementById('track-email')) {
-        document.getElementById('track-email').value = oEmail;
+      const orderInput = document.getElementById('track-order');
+      const emailInput = document.getElementById('track-email');
+      if (oId && orderInput) orderInput.value = oId;
+      if (oEmail && emailInput) emailInput.value = oEmail;
+      if (oId && oEmail) {
+        const trackForm = document.querySelector('[data-track-form]');
+        if (trackForm) {
+          requestAnimationFrame(() => trackForm.requestSubmit());
+        }
       }
     } catch {}
   </script>
