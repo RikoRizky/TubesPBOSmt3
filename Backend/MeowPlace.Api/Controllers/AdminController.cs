@@ -141,9 +141,16 @@ public class AdminController : ControllerBase
     [HttpPut("orders/{id}/status")]
     public async Task<ActionResult<OrderDto>> UpdateOrderStatus(string id, [FromBody] UpdateOrderStatusDto dto)
     {
-        var updated = await _orderService.UpdateOrderStatusAsync(id, dto.Status, dto.Resi);
-        if (updated == null) return NotFound(new { message = $"Pesanan {id} tidak ditemukan." });
-        return Ok(updated);
+        try
+        {
+            var updated = await _orderService.UpdateOrderStatusAsync(id, dto.Status, dto.Resi);
+            if (updated == null) return NotFound(new { message = $"Pesanan {id} tidak ditemukan." });
+            return Ok(updated);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpGet("reviews")]

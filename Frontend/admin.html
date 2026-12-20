@@ -1566,11 +1566,21 @@
         return;
       }
 
+      const NEXT_STATUS_STEP = {
+        dibuat: { next: 'dibayar', label: 'Konfirmasi Dibayar →', cls: 'btn-primary' },
+        dibayar: { next: 'dikemas', label: 'Proses Dikemas →', cls: 'btn-primary' },
+        dikemas: { next: 'dikirim', label: 'Kirim (Dikirim) →', cls: 'btn-primary' },
+        dikirim: { next: 'sampai', label: 'Tandai Sampai ✓', cls: 'btn-primary' },
+        sampai: null
+      };
+
       tbody.innerHTML = filteredOrders.map(o => {
         const safeId = escapeHtml(o.id);
         const itemsSummary = (o.items || [])
           .map(i => `${escapeHtml(i.product ? i.product.name : i.productId)} (${i.qty}×)`)
           .join('<br>');
+        const step = NEXT_STATUS_STEP[o.status] || null;
+        const isFinal = o.status === 'sampai';
         return `
           <tr>
             <td><strong>${safeId}</strong></td>
@@ -1591,19 +1601,13 @@
             <td><strong>${formatRupiah(o.total)}</strong></td>
             <td><span class="status-badge status-${escapeHtml(o.status)}">${escapeHtml(o.status)}</span></td>
             <td>
-              <input type="text" id="resi-${safeId}" value="${escapeHtml(o.resi || '')}" placeholder="No. Resi" style="width:110px; padding:4px 6px; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;">
+              <input type="text" id="resi-${safeId}" value="${escapeHtml(o.resi || '')}" placeholder="No. Resi" ${isFinal ? 'readonly style="width:110px; padding:4px 6px; font-size:0.8rem; border:1px solid var(--border); border-radius:4px; background:#F3F4F6; color:#6B7280;"' : 'style="width:110px; padding:4px 6px; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"'}>
             </td>
             <td>
-              <div style="display:flex; gap:4px; align-items:center;">
-                <select id="status-${safeId}" class="select-status">
-                  <option value="dibuat" ${o.status === 'dibuat' ? 'selected' : ''}>Dibuat</option>
-                  <option value="dibayar" ${o.status === 'dibayar' ? 'selected' : ''}>Dibayar</option>
-                  <option value="dikemas" ${o.status === 'dikemas' ? 'selected' : ''}>Dikemas</option>
-                  <option value="dikirim" ${o.status === 'dikirim' ? 'selected' : ''}>Dikirim</option>
-                  <option value="sampai" ${o.status === 'sampai' ? 'selected' : ''}>Sampai</option>
-                </select>
-                <button class="btn btn-primary btn-sm" onclick="saveOrderStatus('${safeId}')">Update</button>
-              </div>
+              ${step
+                ? `<button class="btn ${step.cls} btn-sm" onclick="saveOrderStatus('${safeId}', '${step.next}')">${step.label}</button>`
+                : `<span style="font-size:0.78rem; font-weight:700; color:#059669;">✓ Selesai</span>`
+              }
             </td>
           </tr>
         `;
@@ -1631,21 +1635,23 @@
       }
     }
 
-    async function saveOrderStatus(id) {
-      const statusVal = document.getElementById(`status-${id}`).value;
-      const resiVal = document.getElementById(`resi-${id}`).value;
+    async function saveOrderStatus(id, nextStatus) {
+      const statusVal = nextStatus || document.getElementById(`status-${id}`)?.value;
+      const resiVal = document.getElementById(`resi-${id}`)?.value.trim() || '';
 
       try {
-        const res = await fetch(`${API_BASE}/admin/orders/${id}/status`, {
+        const res = await fetch(`${API_BASE}/admin/orders/${encodeURIComponent(id)}/status`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: statusVal, resi: resiVal })
+          body: JSON.stringify({ status: statusVal, resi: resiVal || null })
         });
         if (res.ok) {
           showToast(`Status pesanan ${id} berhasil diubah ke ${statusVal}!`);
-          loadOrders();
+          await loadOrders();
+          loadSummary();
         } else {
-          showToast('Gagal memperbarui status pesanan.');
+          const body = await res.json().catch(() => null);
+          showToast(body?.message || body?.title || 'Gagal memperbarui status pesanan.');
         }
       } catch (err) {
         showToast('Terjadi kesalahan: ' + err.message);
@@ -2007,7 +2013,24 @@
 
     initFilterListeners();
 
-    // INITIAL LOAD
+    // INITIAL LOAD & AUTO-REFRESH SAAT TAB KEMBALI AKTIF
+    function refreshActiveTab() {
+      if (!checkAuth()) return;
+      const activeBtn = document.querySelector('.tab-btn.active');
+      const tab = activeBtn?.dataset.tab || 'summary';
+      if (tab === 'summary') loadSummary();
+      if (tab === 'inventory') loadInventory();
+      if (tab === 'orders') loadOrders();
+      if (tab === 'reviews') loadReviews();
+      if (tab === 'reports') loadOperationalReports();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        refreshActiveTab();
+      }
+    });
+
     if (checkAuth()) {
       loadSummary();
     }

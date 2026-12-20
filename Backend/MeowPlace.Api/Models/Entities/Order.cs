@@ -27,10 +27,33 @@ public class Order : BaseEntity
 
     public void UpdateStatus(OrderStatus newStatus, string? newResi = null)
     {
-        Status = newStatus;
-        if (!string.IsNullOrEmpty(newResi))
+        if (Status == OrderStatus.Sampai && newStatus != OrderStatus.Sampai)
         {
-            Resi = newResi;
+            throw new InvalidOperationException("Pesanan yang sudah sampai tidak dapat diubah kembali.");
+        }
+
+        if (newStatus != Status)
+        {
+            var allowedNext = Status switch
+            {
+                OrderStatus.Dibuat => OrderStatus.Dibayar,
+                OrderStatus.Dibayar => OrderStatus.Dikemas,
+                OrderStatus.Dikemas => OrderStatus.Dikirim,
+                OrderStatus.Dikirim => OrderStatus.Sampai,
+                _ => Status
+            };
+
+            if (newStatus != allowedNext)
+            {
+                throw new InvalidOperationException(
+                    $"Status harus berurutan step-by-step: dari '{Status}' hanya bisa lanjut ke '{allowedNext}'.");
+            }
+        }
+
+        Status = newStatus;
+        if (!string.IsNullOrWhiteSpace(newResi))
+        {
+            Resi = newResi.Trim();
         }
         UpdatedAt = DateTime.UtcNow;
     }

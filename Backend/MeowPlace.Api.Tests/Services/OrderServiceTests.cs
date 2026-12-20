@@ -59,6 +59,33 @@ public class OrderServiceTests
         Assert.Equal(1, (await context.Products.SingleAsync(p => p.Id == "p01")).Stock);
     }
 
+    [Fact]
+    public async Task OrderStatusEnforcesStepByStepProgressionAndBlocksDowngrade()
+    {
+        var order = new Order
+        {
+            Id = "MP-TEST1",
+            Status = Models.Enums.OrderStatus.Dibayar
+        };
+
+        // Tidak boleh lompat dari Dibayar ke Sampai
+        Assert.Throws<InvalidOperationException>(() => order.UpdateStatus(Models.Enums.OrderStatus.Sampai));
+
+        // Step-by-step valid: Dibayar -> Dikemas -> Dikirim -> Sampai
+        order.UpdateStatus(Models.Enums.OrderStatus.Dikemas);
+        Assert.Equal(Models.Enums.OrderStatus.Dikemas, order.Status);
+
+        order.UpdateStatus(Models.Enums.OrderStatus.Dikirim, "JNE999");
+        Assert.Equal(Models.Enums.OrderStatus.Dikirim, order.Status);
+        Assert.Equal("JNE999", order.Resi);
+
+        order.UpdateStatus(Models.Enums.OrderStatus.Sampai);
+        Assert.Equal(Models.Enums.OrderStatus.Sampai, order.Status);
+
+        // Setelah Sampai, tidak boleh turun kembali ke Dikirim
+        Assert.Throws<InvalidOperationException>(() => order.UpdateStatus(Models.Enums.OrderStatus.Dikirim));
+    }
+
     private static OrderService CreateService(MeowPlaceDbContext context)
     {
         return new OrderService(
