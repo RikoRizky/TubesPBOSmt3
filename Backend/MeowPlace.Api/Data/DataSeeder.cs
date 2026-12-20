@@ -185,5 +185,52 @@ public static class DataSeeder
             context.AdminUsers.Add(defaultAdmin);
             context.SaveChanges();
         }
+
+        if (!context.OperationalLogs.Any())
+        {
+            context.OperationalLogs.AddRange(
+                new OperationalLog
+                {
+                    ActivityType = "STOK_AWAL",
+                    Category = "inventaris",
+                    ReferenceId = "KATALOG-23",
+                    Actor = "Sistem",
+                    Description = "Inisialisasi 23 produk katalog MeowPlace ke database MySQL",
+                    QuantityDelta = catalogProducts.Sum(p => p.Stock),
+                    CreatedAt = DateTime.UtcNow.AddDays(-2)
+                },
+                new OperationalLog
+                {
+                    ActivityType = "PESANAN_STATUS",
+                    Category = "pesanan",
+                    ReferenceId = "MP-261106",
+                    Actor = "Admin",
+                    Description = "Pesanan MP-261106 (Budi Santoso) berstatus 'dikemas'",
+                    Amount = 323000,
+                    CreatedAt = DateTime.UtcNow.AddDays(-1)
+                },
+                new OperationalLog
+                {
+                    ActivityType = "PESANAN_STATUS",
+                    Category = "pesanan",
+                    ReferenceId = "MP-261104",
+                    Actor = "Admin",
+                    Description = "Pesanan MP-261104 (Siti Rahma) dikirim via JNE REG (Resi: JNE0012345678)",
+                    Amount = 254000,
+                    CreatedAt = DateTime.UtcNow.AddHours(-12)
+                },
+                new OperationalLog
+                {
+                    ActivityType = "PESANAN_STATUS",
+                    Category = "pesanan",
+                    ReferenceId = "MP-261028",
+                    Actor = "Admin",
+                    Description = "Pesanan MP-261028 (Ahmad Dani) telah sampai di tujuan (Resi: SCP99887766)",
+                    Amount = 197000,
+                    CreatedAt = DateTime.UtcNow.AddHours(-6)
+                }
+            );
+            context.SaveChanges();
+        }
     }
 }

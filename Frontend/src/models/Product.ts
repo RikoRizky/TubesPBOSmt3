@@ -63,6 +63,10 @@ export abstract class Product {
     return this._oldPrice;
   }
 
+  get stock(): number | null {
+    return this._stock;
+  }
+
   get isOnSale(): boolean {
     return this._oldPrice !== null && this._oldPrice > this._price;
   }

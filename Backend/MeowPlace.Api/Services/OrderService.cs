@@ -23,12 +23,18 @@ public class OrderService : IOrderService
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
     private readonly MeowPlaceDbContext _context;
+    private readonly IOperationalLogService? _logService;
 
-    public OrderService(IOrderRepository orderRepository, IProductRepository productRepository, MeowPlaceDbContext context)
+    public OrderService(
+        IOrderRepository orderRepository,
+        IProductRepository productRepository,
+        MeowPlaceDbContext context,
+        IOperationalLogService? logService = null)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
         _context = context;
+        _logService = logService;
     }
 
     public async Task<OrderDto?> TrackOrderAsync(string orderId, string email)
@@ -132,6 +138,20 @@ public class OrderService : IOrderService
 
             await _orderRepository.AddAsync(order);
             await transaction.CommitAsync();
+
+            if (_logService != null)
+            {
+                var totalQty = orderItems.Sum(i => i.Qty);
+                await _logService.RecordAsync(
+                    "PESANAN_BARU",
+                    "pesanan",
+                    order.Id,
+                    order.CustomerName,
+                    $"Pesanan baru {order.Id} ({totalQty} item, {order.Courier})",
+                    -totalQty,
+                    order.Total);
+            }
+
             return order.ToDto();
         }
         catch
@@ -173,6 +193,20 @@ public class OrderService : IOrderService
         order.TimelineJson = JsonSerializer.Serialize(timeline);
 
         await _orderRepository.UpdateAsync(order);
+
+        if (_logService != null)
+        {
+            var resiInfo = string.IsNullOrWhiteSpace(order.Resi) ? string.Empty : $" (Resi: {order.Resi})";
+            await _logService.RecordAsync(
+                "PESANAN_STATUS",
+                "pesanan",
+                order.Id,
+                "Admin",
+                $"Status pesanan {order.Id} diubah menjadi '{statusKey}'{resiInfo}",
+                null,
+                order.Total);
+        }
+
         return order.ToDto();
     }
 

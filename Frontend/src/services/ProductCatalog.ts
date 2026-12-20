@@ -40,6 +40,13 @@ export class ProductCatalog {
     return this.pending;
   }
 
+  /** Muat ulang produk terbaru dari server (mis. setelah checkout). */
+  async reload(): Promise<Product[]> {
+    this.loaded = false;
+    this.pending = null;
+    return this.load();
+  }
+
   find(id: string): Product | undefined {
     return this.products.find((product) => product.id === id);
   }

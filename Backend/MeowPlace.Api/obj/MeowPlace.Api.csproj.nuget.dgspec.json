@@ -1,31 +1,25 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\NABILLL\\MeowPlace\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj": {}
+    "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj": {}
   },
   "projects": {
-    "C:\\Users\\NABILLL\\MeowPlace\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj": {
+    "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\NABILLL\\MeowPlace\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj",
+        "projectUniqueName": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj",
         "projectName": "MeowPlace.Api",
-        "projectPath": "C:\\Users\\NABILLL\\MeowPlace\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj",
-        "packagesPath": "C:\\Users\\NABILLL\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\NABILLL\\MeowPlace\\Backend\\MeowPlace.Api\\obj\\",
+        "projectPath": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj",
+        "packagesPath": "/Users/rikorizky/.nuget/packages/",
+        "outputPath": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/obj/",
         "projectStyle": "PackageReference",
-        "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-        ],
         "configFilePaths": [
-          "C:\\Users\\NABILLL\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+          "/Users/rikorizky/.nuget/NuGet/NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
         ],
         "sources": {
-          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -56,9 +50,15 @@
               "target": "Package",
               "version": "[10.0.12, )"
             },
-            "Microsoft.EntityFrameworkCore.Sqlite": {
+            "Microsoft.EntityFrameworkCore.Design": {
+              "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
+              "suppressParent": "All",
               "target": "Package",
               "version": "[10.0.15, )"
+            },
+            "Microting.EntityFrameworkCore.MySql": {
+              "target": "Package",
+              "version": "[10.0.16, )"
             }
           },
           "imports": [
@@ -80,7 +80,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.401/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

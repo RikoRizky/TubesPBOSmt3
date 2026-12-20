@@ -98,6 +98,11 @@ export class ProductGrid extends Component implements IProductNavigator, IMeasur
     // jumlah di chip "Favorit" ikut berubah saat favorit berubah
     this.deps.wishlist.subscribe(() => this.syncControls(false));
 
+    // muat ulang katalog saat ada perubahan stok (mis. selesai checkout)
+    window.addEventListener('meow:catalog-refresh', () => {
+      void this.reload();
+    });
+
     // muat produk saat section mulai terlihat (lazy-load dari API)
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
@@ -110,6 +115,17 @@ export class ProductGrid extends Component implements IProductNavigator, IMeasur
 
   measure(): void {
     this.syncControls(false);
+  }
+
+  async reload(): Promise<void> {
+    try {
+      await this.deps.catalog.reload();
+      this.rendered = true;
+      this.render(false);
+      this.syncControls(false);
+    } catch {
+      // biarkan tampilan saat ini jika reload gagal
+    }
   }
 
   /** Tautan dari halaman lain: ?hewan=anjing, ?kategori=mainan, ?produk=p01 */

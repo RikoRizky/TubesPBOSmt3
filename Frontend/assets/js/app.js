@@ -334,6 +334,12 @@
       });
       return this.pending;
     }
+    /** Muat ulang produk terbaru dari server (mis. setelah checkout). */
+    async reload() {
+      this.loaded = false;
+      this.pending = null;
+      return this.load();
+    }
     find(id) {
       return this.products.find((product) => product.id === id);
     }
@@ -501,7 +507,7 @@
           <h3 class="product-name">${name}</h3>
           <p class="product-rating">
             <svg class="icon icon--fill"><use href="#i-star"/></svg>
-            ${Formatter.decimal(product.rating, 1)} <span>(${Formatter.compact(product.reviews)} ulasan)</span>
+            ${Formatter.decimal(product.rating, 1)} <span>(${Formatter.compact(product.reviews)} ulasan)${product.stock !== null ? ` \xB7 Stok ${product.stock}` : ""}</span>
           </p>
           <div class="product-foot">
             <p class="price">
@@ -1483,8 +1489,8 @@
 
   // src/config.ts
   var config = {
-    useApi: false,
-    apiBaseUrl: "http://localhost:5000/api"
+    useApi: true,
+    apiBaseUrl: "http://localhost:5050/api"
   };
 
   // src/effects/StepsTimeline.ts
@@ -2343,6 +2349,9 @@
         event.target.classList.remove("is-entering", "is-flash");
       });
       this.deps.wishlist.subscribe(() => this.syncControls(false));
+      window.addEventListener("meow:catalog-refresh", () => {
+        void this.reload();
+      });
       new IntersectionObserver(([entry], observer) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
@@ -2352,6 +2361,15 @@
     }
     measure() {
       this.syncControls(false);
+    }
+    async reload() {
+      try {
+        await this.deps.catalog.reload();
+        this.rendered = true;
+        this.render(false);
+        this.syncControls(false);
+      } catch {
+      }
     }
     /** Tautan dari halaman lain: ?hewan=anjing, ?kategori=mainan, ?produk=p01 */
     applyUrlParams(params) {
@@ -2646,6 +2664,9 @@
     }
     get oldPrice() {
       return this._oldPrice;
+    }
+    get stock() {
+      return this._stock;
     }
     get isOnSale() {
       return this._oldPrice !== null && this._oldPrice > this._price;

@@ -7,5 +7,5 @@ export interface AppConfig {
 
 export const config: AppConfig = {
   useApi: true,
-  apiBaseUrl: 'http://localhost:5000/api',
+  apiBaseUrl: 'http://localhost:5050/api',
 };

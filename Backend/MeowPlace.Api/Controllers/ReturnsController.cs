@@ -3,6 +3,7 @@ using MeowPlace.Api.Data;
 using MeowPlace.Api.Models.Entities;
 using MeowPlace.Api.Models.Enums;
 using MeowPlace.Api.Repositories;
+using MeowPlace.Api.Services;
 
 namespace MeowPlace.Api.Controllers;
 
@@ -12,11 +13,16 @@ public class ReturnsController : ControllerBase
 {
     private readonly IOrderRepository _orderRepository;
     private readonly MeowPlaceDbContext _context;
+    private readonly IOperationalLogService _logService;
 
-    public ReturnsController(IOrderRepository orderRepository, MeowPlaceDbContext context)
+    public ReturnsController(
+        IOrderRepository orderRepository,
+        MeowPlaceDbContext context,
+        IOperationalLogService logService)
     {
         _orderRepository = orderRepository;
         _context = context;
+        _logService = logService;
     }
 
     [HttpPost]
@@ -63,6 +69,15 @@ public class ReturnsController : ControllerBase
 
         _context.OrderReturns.Add(orderReturn);
         await _context.SaveChangesAsync();
+
+        await _logService.RecordAsync(
+            "RETUR_MASUK",
+            "retur",
+            ticket,
+            order.CustomerName,
+            $"Pengajuan retur {ticket} untuk pesanan {order.Id} (Alasan: {returnReason})",
+            null,
+            order.Total);
 
         return Ok(new { ticket });
     }

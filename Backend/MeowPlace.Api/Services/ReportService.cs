@@ -8,15 +8,20 @@ namespace MeowPlace.Api.Services;
 public interface IReportService
 {
     Task<AdminSummaryDto> GetAdminSummaryAsync();
+    Task<OperationalReportDto> GetOperationalReportAsync(string? category = null);
+    Task<IEnumerable<OrderReturnDto>> GetReturnsAsync();
+    Task<OrderReturnDto?> UpdateReturnStatusAsync(int id, string status);
 }
 
 public class ReportService : IReportService
 {
     private readonly MeowPlaceDbContext _context;
+    private readonly IOperationalLogService _logService;
 
-    public ReportService(MeowPlaceDbContext context)
+    public ReportService(MeowPlaceDbContext context, IOperationalLogService logService)
     {
         _context = context;
+        _logService = logService;
     }
 
     public async Task<AdminSummaryDto> GetAdminSummaryAsync()
@@ -60,6 +65,87 @@ public class ReportService : IReportService
             AverageServiceRating = Math.Round(avgServiceRating, 1),
             RecentOrders = recentOrders.Select(o => o.ToDto()).ToList(),
             RecentReviews = recentReviews.Select(r => r.ToDto()).ToList()
+        };
+    }
+
+    public async Task<OperationalReportDto> GetOperationalReportAsync(string? category = null)
+    {
+        var totalRevenue = await _context.Orders
+            .Where(o => o.Status != OrderStatus.Dibuat)
+            .SumAsync(o => o.Total);
+
+        var orders = await _context.Orders.AsNoTracking().ToListAsync();
+        var activeProducts = await _context.Products.AsNoTracking().Where(p => p.IsActive).ToListAsync();
+        var totalReturns = await _context.OrderReturns.CountAsync();
+        var totalStockMovements = await _context.OperationalLogs.CountAsync(l => l.Category == "inventaris");
+
+        var logs = (await _logService.GetLogsAsync(category, 150)).ToList();
+        var returns = (await GetReturnsAsync()).ToList();
+
+        return new OperationalReportDto
+        {
+            TotalRevenue = totalRevenue,
+            TotalOrders = orders.Count,
+            OrdersDibayar = orders.Count(o => o.Status == OrderStatus.Dibayar),
+            OrdersDikemas = orders.Count(o => o.Status == OrderStatus.Dikemas),
+            OrdersDikirim = orders.Count(o => o.Status == OrderStatus.Dikirim),
+            OrdersSampai = orders.Count(o => o.Status == OrderStatus.Sampai),
+            TotalProducts = activeProducts.Count,
+            TotalStockUnits = activeProducts.Sum(p => p.Stock),
+            LowStockProductsCount = activeProducts.Count(p => p.Stock <= 10),
+            TotalReturns = totalReturns,
+            TotalStockMovements = totalStockMovements,
+            Logs = logs,
+            Returns = returns
+        };
+    }
+
+    public async Task<IEnumerable<OrderReturnDto>> GetReturnsAsync()
+    {
+        var returns = await _context.OrderReturns
+            .AsNoTracking()
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync();
+
+        return returns.Select(r => new OrderReturnDto
+        {
+            Id = r.Id,
+            Ticket = r.Ticket,
+            OrderId = r.OrderId,
+            Email = r.Email,
+            Reason = r.Reason.ToString(),
+            Note = r.Note,
+            Status = r.Status,
+            CreatedAt = r.CreatedAt
+        });
+    }
+
+    public async Task<OrderReturnDto?> UpdateReturnStatusAsync(int id, string status)
+    {
+        var ret = await _context.OrderReturns.FindAsync(id);
+        if (ret == null) return null;
+
+        ret.Status = status.Trim();
+        ret.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        await _logService.RecordAsync(
+            "RETUR_STATUS",
+            "retur",
+            ret.Ticket,
+            "Admin",
+            $"Status retur {ret.Ticket} (Pesanan {ret.OrderId}) diubah menjadi '{ret.Status}'");
+
+        return new OrderReturnDto
+        {
+            Id = ret.Id,
+            Ticket = ret.Ticket,
+            OrderId = ret.OrderId,
+            Email = ret.Email,
+            Reason = ret.Reason.ToString(),
+            Note = ret.Note,
+            Status = ret.Status,
+            CreatedAt = ret.CreatedAt
         };
     }
 }

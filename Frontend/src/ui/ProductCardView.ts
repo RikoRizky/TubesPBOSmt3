@@ -43,7 +43,7 @@ export class ProductCardView {
           <h3 class="product-name">${name}</h3>
           <p class="product-rating">
             <svg class="icon icon--fill"><use href="#i-star"/></svg>
-            ${Formatter.decimal(product.rating, 1)} <span>(${Formatter.compact(product.reviews)} ulasan)</span>
+            ${Formatter.decimal(product.rating, 1)} <span>(${Formatter.compact(product.reviews)} ulasan)${product.stock !== null ? ` · Stok ${product.stock}` : ''}</span>
           </p>
           <div class="product-foot">
             <p class="price">

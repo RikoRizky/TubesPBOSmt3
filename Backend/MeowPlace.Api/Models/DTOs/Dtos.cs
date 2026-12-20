@@ -153,3 +153,68 @@ public class LoginResponseDto
     public string FullName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
 }
+
+public class UpsertProductDto
+{
+    public string? Id { get; set; }
+    [Required]
+    public string Name { get; set; } = string.Empty;
+    public string Pet { get; set; } = "kucing";
+    public string Category { get; set; } = "makanan";
+    [Range(0, double.MaxValue)]
+    public decimal Price { get; set; }
+    public decimal? OldPrice { get; set; }
+    [Range(0, int.MaxValue)]
+    public int Stock { get; set; }
+    public string? Badge { get; set; }
+    public string? Image { get; set; }
+    public string? Tint { get; set; }
+}
+
+public class OperationalLogDto
+{
+    public int Id { get; set; }
+    public string ActivityType { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string ReferenceId { get; set; } = string.Empty;
+    public string Actor { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public int? QuantityDelta { get; set; }
+    public decimal? Amount { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class OrderReturnDto
+{
+    public int Id { get; set; }
+    public string Ticket { get; set; } = string.Empty;
+    public string OrderId { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
+    public string Note { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class UpdateReturnStatusDto
+{
+    [Required]
+    public string Status { get; set; } = string.Empty;
+}
+
+public class OperationalReportDto
+{
+    public decimal TotalRevenue { get; set; }
+    public int TotalOrders { get; set; }
+    public int OrdersDibayar { get; set; }
+    public int OrdersDikemas { get; set; }
+    public int OrdersDikirim { get; set; }
+    public int OrdersSampai { get; set; }
+    public int TotalProducts { get; set; }
+    public int TotalStockUnits { get; set; }
+    public int LowStockProductsCount { get; set; }
+    public int TotalReturns { get; set; }
+    public int TotalStockMovements { get; set; }
+    public List<OperationalLogDto> Logs { get; set; } = new();
+    public List<OrderReturnDto> Returns { get; set; } = new();
+}

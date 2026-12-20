@@ -1319,7 +1319,7 @@
   </style>
 
   <script>
-    const API_ROOT = 'http://localhost:5000/api';
+    const API_ROOT = 'http://localhost:5050/api';
     let currentCheckoutData = { items: [], subtotal: 0 };
     let latestCreatedOrder = null;
 
@@ -1473,8 +1473,9 @@
         // Simpan ke riwayat pesanan lokal
         saveOrderToLocalStorage(order);
 
-        // Kosongkan keranjang belanja
+        // Kosongkan keranjang belanja & segarkan stok produk di halaman
         window.dispatchEvent(new CustomEvent('meow:cart-clear'));
+        window.dispatchEvent(new CustomEvent('meow:catalog-refresh'));
 
         // Tutup modal checkout & buka struk transaksi
         closeCheckoutModal();
@@ -1784,6 +1785,20 @@
 
       if (savedEmail) {
         await searchHistoryByEmail();
+      } else if (localOrders.length > 0) {
+        // Segarkan status terbaru dari database untuk setiap pesanan lokal
+        const refreshed = await Promise.all(
+          localOrders.map(async (localOrder) => {
+            try {
+              const res = await fetch(`${API_ROOT}/orders/${encodeURIComponent(localOrder.id)}`);
+              return res.ok ? await res.json() : localOrder;
+            } catch {
+              return localOrder;
+            }
+          })
+        );
+        localStorage.setItem('meow_order_history', JSON.stringify(refreshed));
+        renderHistoryCards(refreshed);
       } else {
         renderHistoryCards(localOrders);
       }
@@ -1860,6 +1875,11 @@
 
             <div style="margin: 8px 0; background: #FDFBF7; padding: 8px 12px; border-radius: 8px; border: 1px solid #FED7AA;">
               ${itemsList}
+            </div>
+
+            <div style="font-size:0.78rem; color:#4B5563; display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
+              <span>🚚 ${o.courier || 'Kurir MeowPlace'}</span>
+              ${o.resi ? `<span>📦 Resi: <strong>${o.resi}</strong></span>` : ''}
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #E5E7EB; padding-top:10px; margin-top:8px; flex-wrap:wrap; gap:8px;">

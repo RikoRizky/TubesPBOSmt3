@@ -14,6 +14,7 @@ public class MeowPlaceDbContext : DbContext
     public DbSet<OrderReturn> OrderReturns => Set<OrderReturn>();
     public DbSet<NewsletterSubscription> NewsletterSubscriptions => Set<NewsletterSubscription>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+    public DbSet<OperationalLog> OperationalLogs => Set<OperationalLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,6 +76,19 @@ public class MeowPlaceDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<OperationalLog>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ActivityType).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Category).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.ReferenceId).IsRequired().HasMaxLength(64);
+            entity.Property(e => e.Actor).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Description).IsRequired().HasMaxLength(500);
+            entity.Property(e => e.Amount).HasPrecision(18, 2);
+            entity.HasIndex(e => e.CreatedAt);
+            entity.HasIndex(e => e.Category);
         });
     }
 }

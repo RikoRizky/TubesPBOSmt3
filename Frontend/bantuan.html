@@ -874,7 +874,7 @@
         submitBtn.innerHTML = '<span>Mengirim…</span>';
 
         try {
-          const res = await fetch('http://localhost:5000/api/reviews', {
+          const res = await fetch('http://localhost:5050/api/reviews', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -890,7 +890,7 @@
         } catch (err) {
           feedback.style.display = 'block';
           feedback.className = 'form-alert form-alert--error';
-          feedback.innerHTML = `<p>Gagal menyimpan penilaian. Pastikan Backend C# sudah aktif di port 5000.</p>`;
+          feedback.innerHTML = `<p>Gagal menyimpan penilaian. Pastikan Backend C# sudah aktif di port 5050.</p>`;
         } finally {
           submitBtn.disabled = false;
           submitBtn.innerHTML = '<span>Kirim Penilaian</span> <svg class="icon icon-arrow"><use href="#i-arrow-right" /></svg>';

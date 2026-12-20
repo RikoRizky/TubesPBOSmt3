@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MeowPlace.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+30be6bb8cacd9df752da44c7f249942f4d07b197")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+545b383a62dfe1dd66da31c7852eacd4cbbafd0a")]
 [assembly: System.Reflection.AssemblyProductAttribute("MeowPlace.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MeowPlace.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
