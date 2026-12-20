@@ -7,6 +7,7 @@ public interface IInventoryService
 {
     Task<IEnumerable<ProductDto>> GetInventoryListAsync();
     Task<ProductDto?> UpdateStockAsync(string productId, int stock, decimal? price);
+    Task<ProductDto?> AddStockAsync(string productId, int quantity);
     Task<IEnumerable<ProductDto>> GetLowStockProductsAsync(int threshold = 10);
 }
 
@@ -27,6 +28,7 @@ public class InventoryService : IInventoryService
 
     public async Task<ProductDto?> UpdateStockAsync(string productId, int stock, decimal? price)
     {
+        if (stock < 0) throw new ArgumentOutOfRangeException(nameof(stock), "Stok akhir tidak boleh kurang dari 0.");
         var product = await _productRepository.GetByIdAsync(productId);
         if (product == null) return null;
 
@@ -36,6 +38,18 @@ public class InventoryService : IInventoryService
             product.Price = price.Value;
         }
 
+        await _productRepository.UpdateAsync(product);
+        return product.ToDto();
+    }
+
+    public async Task<ProductDto?> AddStockAsync(string productId, int quantity)
+    {
+        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity), "Jumlah stok masuk harus lebih besar dari 0.");
+
+        var product = await _productRepository.GetByIdAsync(productId);
+        if (product == null) return null;
+
+        product.AddStock(quantity);
         await _productRepository.UpdateAsync(product);
         return product.ToDto();
     }

@@ -47,6 +47,14 @@ public class AdminController : ControllerBase
         return Ok(updated);
     }
 
+    [HttpPost("inventory/{id}/add-stock")]
+    public async Task<ActionResult<ProductDto>> AddInventoryStock(string id, [FromBody] AddStockDto dto)
+    {
+        var updated = await _inventoryService.AddStockAsync(id, dto.Quantity);
+        if (updated == null) return NotFound(new { message = $"Produk {id} tidak ditemukan." });
+        return Ok(updated);
+    }
+
     [HttpGet("orders")]
     public async Task<ActionResult<IEnumerable<OrderDto>>> GetOrders()
     {

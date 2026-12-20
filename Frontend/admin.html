@@ -667,11 +667,12 @@
                 <th>Harga Satuan</th>
                 <th>Stok Saat Ini</th>
                 <th>Status Stok</th>
+                <th>Tambah Stok</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="inventory-tbody">
-              <tr><td colspan="7" style="text-align:center;">Memuat inventaris produk...</td></tr>
+              <tr><td colspan="8" style="text-align:center;">Memuat inventaris produk...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1143,7 +1144,7 @@
 
       const tbody = document.getElementById('inventory-tbody');
       if (filteredProducts.length === 0) {
-        tbody.innerHTML = renderEmptyFilterRow(7, 'inventory', 'produk', isFiltered);
+        tbody.innerHTML = renderEmptyFilterRow(8, 'inventory', 'produk', isFiltered);
         return;
       }
 
@@ -1163,6 +1164,10 @@
               <span class="stock-badge ${isLow ? 'stock-low' : 'stock-safe'}">
                 ${isLow ? '⚠️ Stok Kritis (' + p.stock + ')' : '✓ Aman (' + p.stock + ')'}
               </span>
+            </td>
+            <td>
+              <input type="number" id="add-stock-${safeId}" class="input-num" value="1" min="1">
+              <button class="btn btn-outline btn-sm" onclick="addStock('${safeId}')">Tambah Stok</button>
             </td>
             <td>
               <button class="btn btn-primary btn-sm" onclick="saveStock('${safeId}')">Simpan</button>
@@ -1198,12 +1203,38 @@
         });
         if (res.ok) {
           showToast(`Stok ${id} berhasil diperbarui menjadi ${stockVal}!`);
-          loadInventory();
+          await loadInventory();
         } else {
-          showToast('Gagal memperbarui stok.');
+          const body = await res.json().catch(() => null);
+          showToast(body?.message || 'Gagal memperbarui stok.');
         }
       } catch (err) {
         showToast('Terjadi kesalahan: ' + err.message);
+      }
+    }
+
+    async function addStock(id) {
+      const quantity = parseInt(document.getElementById(`add-stock-${id}`).value, 10);
+      if (isNaN(quantity) || quantity < 1) {
+        alert('Jumlah stok masuk harus lebih besar dari 0');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/admin/inventory/${id}/add-stock`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity })
+        });
+        if (res.ok) {
+          showToast(`Stok ${id} berhasil ditambah ${quantity}!`);
+          await loadInventory();
+        } else {
+          const body = await res.json().catch(() => null);
+          showToast(body?.message || body?.title || 'Gagal menambah stok.');
+        }
+      } catch (err) {
+        showToast('Terjadi kesalahan koneksi: ' + err.message);
       }
     }
 
