@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using MeowPlace.Api.Data;
 using MeowPlace.Api.Models.DTOs;
 using MeowPlace.Api.Models.Entities;
 using MeowPlace.Api.Models.Enums;
@@ -20,11 +22,13 @@ public class OrderService : IOrderService
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
+    private readonly MeowPlaceDbContext _context;
 
-    public OrderService(IOrderRepository orderRepository, IProductRepository productRepository)
+    public OrderService(IOrderRepository orderRepository, IProductRepository productRepository, MeowPlaceDbContext context)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
+        _context = context;
     }
 
     public async Task<OrderDto?> TrackOrderAsync(string orderId, string email)
@@ -42,66 +46,99 @@ public class OrderService : IOrderService
             throw new ArgumentException("Pesanan harus memiliki minimal satu item.");
         }
 
-        var orderId = $"MP-{DateTime.UtcNow:yyMMdd}{Random.Shared.Next(100, 999)}";
-        decimal subtotal = 0;
-        var orderItems = new List<OrderItem>();
-
-        foreach (var item in request.Items)
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
         {
-            var product = await _productRepository.GetByIdAsync(item.ProductId);
-            if (product == null)
+            var orderId = $"MP-{DateTime.UtcNow:yyMMdd}{Random.Shared.Next(100, 999)}";
+            decimal subtotal = 0;
+            var orderItems = new List<OrderItem>();
+
+            foreach (var item in request.Items)
             {
-                throw new InvalidOperationException($"Produk dengan ID {item.ProductId} tidak ditemukan.");
+                if (item.Qty <= 0)
+                {
+                    throw new ArgumentException($"Jumlah produk {item.ProductId} harus lebih besar dari 0.");
+                }
+
+                var product = await _productRepository.GetByIdAsync(item.ProductId);
+                if (product == null)
+                {
+                    throw new InvalidOperationException($"Produk dengan ID {item.ProductId} tidak ditemukan.");
+                }
+                if (product.Stock < item.Qty)
+                {
+                    throw new InvalidOperationException(
+                        $"Stok produk {product.Id} tidak mencukupi (tersedia: {product.Stock}, diminta: {item.Qty}).");
+                }
+
+                var changed = await _context.Products
+                    .Where(p => p.Id == item.ProductId && p.Stock >= item.Qty)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(p => p.Stock, p => p.Stock - item.Qty)
+                        .SetProperty(p => p.UpdatedAt, DateTime.UtcNow));
+
+                if (changed != 1)
+                {
+                    var available = await _context.Products
+                        .AsNoTracking()
+                        .Where(p => p.Id == item.ProductId)
+                        .Select(p => (int?)p.Stock)
+                        .SingleOrDefaultAsync();
+                    throw new InvalidOperationException(
+                        $"Stok produk {item.ProductId} tidak mencukupi (tersedia: {available ?? 0}, diminta: {item.Qty}).");
+                }
+
+                product.ReduceStock(item.Qty);
+                var itemSubtotal = product.Price * item.Qty;
+                subtotal += itemSubtotal;
+
+                orderItems.Add(new OrderItem
+                {
+                    OrderId = orderId,
+                    ProductId = product.Id,
+                    Qty = item.Qty,
+                    UnitPrice = product.Price,
+                    Product = product
+                });
             }
 
-            // Kurangi stok dengan metode enkapsulasi OOP di domain model
-            product.ReduceStock(item.Qty);
-            await _productRepository.UpdateAsync(product);
+            decimal shippingFee = subtotal >= 200000 ? 0 : 15000;
+            decimal total = subtotal + shippingFee;
 
-            var itemSubtotal = product.Price * item.Qty;
-            subtotal += itemSubtotal;
-
-            orderItems.Add(new OrderItem
+            var timeline = new Dictionary<string, string>
             {
-                OrderId = orderId,
-                ProductId = product.Id,
-                Qty = item.Qty,
-                UnitPrice = product.Price,
-                Product = product
-            });
+                ["dibuat"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:sszzz"),
+                ["dibayar"] = DateTime.UtcNow.AddMinutes(2).ToString("yyyy-MM-ddTHH:mm:sszzz")
+            };
+
+            var order = new Order
+            {
+                Id = orderId,
+                CustomerName = string.IsNullOrWhiteSpace(request.CustomerName) ? "Pelanggan MeowPlace" : request.CustomerName.Trim(),
+                Phone = string.IsNullOrWhiteSpace(request.Phone) ? "-" : request.Phone.Trim(),
+                Email = request.Email.Trim(),
+                Address = request.Address.Trim(),
+                Courier = string.IsNullOrWhiteSpace(request.Courier) ? "Kurir MeowPlace (Same Day)" : request.Courier.Trim(),
+                PaymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "QRIS" : request.PaymentMethod.Trim(),
+                Notes = request.Notes,
+                Eta = DateTime.UtcNow.AddDays(2).ToString("dddd, d MMM yyyy"),
+                Status = OrderStatus.Dibayar,
+                Subtotal = subtotal,
+                ShippingFee = shippingFee,
+                Total = total,
+                TimelineJson = JsonSerializer.Serialize(timeline),
+                Items = orderItems
+            };
+
+            await _orderRepository.AddAsync(order);
+            await transaction.CommitAsync();
+            return order.ToDto();
         }
-
-        // Gratis ongkir untuk belanja >= Rp200.000 (sesuai aturan bisnis Frontend)
-        decimal shippingFee = subtotal >= 200000 ? 0 : 15000;
-        decimal total = subtotal + shippingFee;
-
-        var timeline = new Dictionary<string, string>
+        catch
         {
-            ["dibuat"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:sszzz"),
-            ["dibayar"] = DateTime.UtcNow.AddMinutes(2).ToString("yyyy-MM-ddTHH:mm:sszzz")
-        };
-
-        var order = new Order
-        {
-            Id = orderId,
-            CustomerName = string.IsNullOrWhiteSpace(request.CustomerName) ? "Pelanggan MeowPlace" : request.CustomerName.Trim(),
-            Phone = string.IsNullOrWhiteSpace(request.Phone) ? "-" : request.Phone.Trim(),
-            Email = request.Email.Trim(),
-            Address = request.Address.Trim(),
-            Courier = string.IsNullOrWhiteSpace(request.Courier) ? "Kurir MeowPlace (Same Day)" : request.Courier.Trim(),
-            PaymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "QRIS" : request.PaymentMethod.Trim(),
-            Notes = request.Notes,
-            Eta = DateTime.UtcNow.AddDays(2).ToString("dddd, d MMM yyyy"),
-            Status = OrderStatus.Dibayar,
-            Subtotal = subtotal,
-            ShippingFee = shippingFee,
-            Total = total,
-            TimelineJson = JsonSerializer.Serialize(timeline),
-            Items = orderItems
-        };
-
-        await _orderRepository.AddAsync(order);
-        return order.ToDto();
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task<OrderDto?> UpdateOrderStatusAsync(string orderId, OrderStatus status, string? resi)
