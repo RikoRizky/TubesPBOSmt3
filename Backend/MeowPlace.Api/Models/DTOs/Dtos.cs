@@ -1,4 +1,5 @@
 using MeowPlace.Api.Models.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace MeowPlace.Api.Models.DTOs;
 
@@ -12,6 +13,8 @@ public class ProductDto
 {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string Pet { get; set; } = "kucing";
+    public string Image { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public decimal? OldPrice { get; set; }
@@ -101,8 +104,15 @@ public class CheckoutRequestDto
 
 public class UpdateStockDto
 {
+    [Range(0, int.MaxValue)]
     public int Stock { get; set; }
     public decimal? Price { get; set; }
+}
+
+public class AddStockDto
+{
+    [Range(1, int.MaxValue)]
+    public int Quantity { get; set; }
 }
 
 public class UpdateOrderStatusDto

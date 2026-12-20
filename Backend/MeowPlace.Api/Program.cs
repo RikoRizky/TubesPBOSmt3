@@ -5,10 +5,11 @@ using MeowPlace.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Database SQLite & Entity Framework Core
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=meowplace.db";
+// 1. Database MariaDB & Entity Framework Core
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection belum dikonfigurasi.");
 builder.Services.AddDbContext<MeowPlaceDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
 // 2. Dependency Injection - Repositories (Konsep OOP & Pattern)
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
@@ -44,10 +45,11 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Otomatis buat database SQLite dan masukkan data awal (Seed) jika belum ada
+// Terapkan migrasi dan masukkan data awal yang belum ada
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<MeowPlaceDbContext>();
+    context.Database.Migrate();
     DataSeeder.Seed(context);
 }
 
