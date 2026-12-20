@@ -89,18 +89,19 @@ Data demo (email `demo@meowplace.id`): `MP-261106` (dikemas), `MP-261104` (dikir
 Tautan antarhalaman: `index.html?hewan=anjing#belanja` dan `index.html?kategori=mainan#belanja`
 membuka toko dengan filter aktif, `index.html?produk=p01` langsung menggulir ke produk tersebut.
 
-## Menyambungkan ke backend nanti
+## Menjalankan aplikasi terintegrasi
 
-Frontend sudah punya dua versi service untuk setiap interface: **Mock** (data contoh,
-dipakai sekarang) dan **Api** (memanggil backend C#). Setelah backend jalan, cukup ubah
-`Frontend/src/config.ts`:
+Frontend kini memakai API produk live secara default:
 
 ```ts
 useApi: true,
-apiBaseUrl: 'http://localhost:5000/api',   // sesuaikan port backend
+apiBaseUrl: 'http://localhost:5000/api',
 ```
 
-lalu `npm run build`. Kontrak endpoint-nya ada di `Backend/README.md`.
+Jalankan XAMPP MariaDB dan API ASP.NET Core sebelum membuka storefront. Katalog,
+stok, pesanan, dan perubahan inventaris memakai database `meowplace`; keranjang dan
+favorit tetap tersimpan di `localStorage` browser. Panduan setup lokal ada di
+[Backend/README.md](Backend/README.md).
 
 ## Kredit gambar
 
