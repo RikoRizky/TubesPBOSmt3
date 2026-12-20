@@ -9,6 +9,8 @@ public class Product : BaseEntity
 
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string Pet { get; set; } = "kucing";
+    public string Image { get; set; } = string.Empty;
     public ProductCategory Category { get; set; }
 
     public decimal Price

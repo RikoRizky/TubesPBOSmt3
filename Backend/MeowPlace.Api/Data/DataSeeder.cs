@@ -8,29 +8,38 @@ public static class DataSeeder
 {
     public static void Seed(MeowPlaceDbContext context)
     {
-        context.Database.EnsureCreated();
-
-        if (!context.Products.Any())
+        var catalogProducts = new[]
         {
-            var products = new List<Product>
-            {
-                new() { Id = "p01", Name = "Salmon Kitten Dry Food 1,5 kg", Category = ProductCategory.Makanan, Price = 145000, OldPrice = 189000, Stock = 45, Rating = 4.9, ReviewsCount = 1240, ArtType = "bag", ArtPalette = "orange", Tint = "#FFE9D6" },
-                new() { Id = "p02", Name = "Tuna Pâté in Gravy 85 g", Category = ProductCategory.Makanan, Price = 18500, Stock = 120, Rating = 4.8, ReviewsCount = 3410, Badge = "Terlaris", ArtType = "can", ArtPalette = "tangerine", Tint = "#FFF1CC" },
-                new() { Id = "p03", Name = "Chicken Crunch Treats 60 g", Category = ProductCategory.Camilan, Price = 32000, OldPrice = 40000, Stock = 35, Rating = 4.8, ReviewsCount = 2120, ArtType = "pouch", ArtPalette = "rust", Tint = "#FDE5DC" },
-                new() { Id = "p04", Name = "Tikus Plush Isi Catnip", Category = ProductCategory.Mainan, Price = 25000, Stock = 50, Rating = 4.9, ReviewsCount = 980, ArtType = "mouse", ArtPalette = "brown", Tint = "#F6ECE1" },
-                new() { Id = "p05", Name = "Menara Garukan Sisal 60 cm", Category = ProductCategory.Perlengkapan, Price = 289000, OldPrice = 349000, Stock = 12, Rating = 4.8, ReviewsCount = 720, ArtType = "scratcher", ArtPalette = "brown", Tint = "#FFE9D6" },
-                new() { Id = "p06", Name = "Kasur Donat Fluffy", Category = ProductCategory.Perlengkapan, Price = 175000, Stock = 20, Rating = 4.9, ReviewsCount = 1930, Badge = "Terlaris", ArtType = "bed", ArtPalette = "cream", Tint = "#FDE5DC" },
-                new() { Id = "p07", Name = "Salmon Bites Dental 80 g", Category = ProductCategory.Camilan, Price = 29000, Stock = 4, Rating = 4.6, ReviewsCount = 540, Badge = "Baru", ArtType = "pouch", ArtPalette = "honey", Tint = "#FFF1CC" }, // low stock example
-                new() { Id = "p08", Name = "Pasir Gumpal Lavender 10 L", Category = ProductCategory.Perlengkapan, Price = 89000, OldPrice = 105000, Stock = 80, Rating = 4.8, ReviewsCount = 2710, ArtType = "litter", ArtPalette = "honey", Tint = "#F6ECE1" },
-                new() { Id = "p09", Name = "Adult Indoor Chicken 2 kg", Category = ProductCategory.Makanan, Price = 168000, Stock = 30, Rating = 4.7, ReviewsCount = 860, ArtType = "bag", ArtPalette = "brown", Tint = "#F6ECE1" },
-                new() { Id = "p10", Name = "Tongkat Bulu Interaktif", Category = ProductCategory.Mainan, Price = 35000, OldPrice = 45000, Stock = 65, Rating = 4.7, ReviewsCount = 1500, ArtType = "wand", ArtPalette = "rust", Tint = "#FFE9D6" },
-                new() { Id = "p11", Name = "Air Mancur Minum 2 L", Category = ProductCategory.Perlengkapan, Price = 219000, Stock = 18, Rating = 4.7, ReviewsCount = 650, Badge = "Baru", ArtType = "fountain", ArtPalette = "cream", Tint = "#FDE5DC" },
-                new() { Id = "p12", Name = "Bola Benang Wol Isi 3", Category = ProductCategory.Mainan, Price = 15000, Stock = 40, Rating = 4.5, ReviewsCount = 410, ArtType = "yarn", ArtPalette = "orange", Tint = "#FFF1CC" }
-            };
+            new Product { Id = "p01", Pet = "kucing", Category = ProductCategory.Makanan, Name = "Makanan Kering Kitten Salmon 1,5 kg", Price = 145000, OldPrice = 189000, Rating = 4.9, ReviewsCount = 1240, Stock = 32, Image = "assets/images/products/p01.jpg" },
+            new Product { Id = "p02", Pet = "kucing", Category = ProductCategory.Makanan, Name = "Makanan Basah Kucing Tuna 400 g", Price = 28500, Rating = 4.8, ReviewsCount = 3410, Badge = "Terlaris", Stock = 120, Image = "assets/images/products/p02.jpg" },
+            new Product { Id = "p03", Pet = "kucing", Category = ProductCategory.Camilan, Name = "Camilan Creamy Tuna isi 4", Price = 32000, OldPrice = 40000, Rating = 4.8, ReviewsCount = 2120, Stock = 85, Image = "assets/images/products/p03.jpg" },
+            new Product { Id = "p04", Pet = "kucing", Category = ProductCategory.Mainan, Name = "Tongkat Bulu Interaktif", Price = 35000, OldPrice = 45000, Rating = 4.7, ReviewsCount = 1500, Stock = 40, Image = "assets/images/products/p04.jpg" },
+            new Product { Id = "p05", Pet = "kucing", Category = ProductCategory.Perlengkapan, Name = "Kasur Donat Fluffy", Price = 175000, Rating = 4.9, ReviewsCount = 1930, Badge = "Terlaris", Stock = 18, Image = "assets/images/products/p05.jpg" },
+            new Product { Id = "p06", Pet = "kucing", Category = ProductCategory.Perlengkapan, Name = "Pasir Kayu Pinus 10 L", Price = 89000, OldPrice = 105000, Rating = 4.8, ReviewsCount = 2710, Stock = 60, Image = "assets/images/products/p06.jpg" },
+            new Product { Id = "p07", Pet = "anjing", Category = ProductCategory.Makanan, Name = "Makanan Kering Anjing Dewasa 3 kg", Price = 189000, OldPrice = 229000, Rating = 4.8, ReviewsCount = 980, Stock = 25, Image = "assets/images/products/p07.jpg" },
+            new Product { Id = "p08", Pet = "anjing", Category = ProductCategory.Makanan, Name = "Makanan Basah Anjing Chicken Stew", Price = 32000, Rating = 4.7, ReviewsCount = 640, Badge = "Baru", Stock = 70, Image = "assets/images/products/p08.jpg" },
+            new Product { Id = "p09", Pet = "anjing", Category = ProductCategory.Camilan, Name = "Biskuit Tulang Keju & Bacon 500 g", Price = 45000, Rating = 4.9, ReviewsCount = 1820, Badge = "Terlaris", Stock = 55, Image = "assets/images/products/p09.jpg" },
+            new Product { Id = "p10", Pet = "anjing", Category = ProductCategory.Mainan, Name = "Boneka Gajah Squeaky", Price = 59000, Rating = 4.8, ReviewsCount = 760, Stock = 30, Image = "assets/images/products/p10.jpg" },
+            new Product { Id = "p11", Pet = "anjing", Category = ProductCategory.Mainan, Name = "Mainan Tulang Karet Anti Gigit", Price = 69000, OldPrice = 85000, Rating = 4.7, ReviewsCount = 530, Stock = 22, Image = "assets/images/products/p11.jpg" },
+            new Product { Id = "p12", Pet = "anjing", Category = ProductCategory.Perlengkapan, Name = "Tali Tuntun Nilon 1,5 m", Price = 55000, Rating = 4.6, ReviewsCount = 410, Stock = 48, Image = "assets/images/products/p12.jpg" },
+            new Product { Id = "p13", Pet = "anjing", Category = ProductCategory.Perlengkapan, Name = "Kasur Anjing Ortopedi Ukuran M", Price = 329000, OldPrice = 389000, Rating = 4.9, ReviewsCount = 690, Stock = 9, Image = "assets/images/products/p13.jpg" },
+            new Product { Id = "p14", Pet = "burung", Category = ProductCategory.Makanan, Name = "Pakan Biji Campur Lovebird 1 kg", Price = 38000, Rating = 4.8, ReviewsCount = 1340, Badge = "Terlaris", Stock = 140, Image = "assets/images/products/p14.jpg" },
+            new Product { Id = "p15", Pet = "burung", Category = ProductCategory.Camilan, Name = "Millet Tangkai 250 g", Price = 22000, Rating = 4.7, ReviewsCount = 620, Stock = 90, Image = "assets/images/products/p15.jpg" },
+            new Product { Id = "p16", Pet = "burung", Category = ProductCategory.Camilan, Name = "Biji Bunga Matahari 500 g", Price = 27000, OldPrice = 32000, Rating = 4.6, ReviewsCount = 480, Stock = 75, Image = "assets/images/products/p16.jpg" },
+            new Product { Id = "p17", Pet = "burung", Category = ProductCategory.Perlengkapan, Name = "Sangkar Burung Bulat Antik", Price = 245000, Rating = 4.8, ReviewsCount = 210, Stock = 6, Image = "assets/images/products/p17.jpg" },
+            new Product { Id = "p18", Pet = "burung", Category = ProductCategory.Perlengkapan, Name = "Tempat Pakan Gantung Anti Tumpah", Price = 49000, Rating = 4.5, ReviewsCount = 330, Badge = "Baru", Stock = 40, Image = "assets/images/products/p18.jpg" },
+            new Product { Id = "p19", Pet = "ikan", Category = ProductCategory.Makanan, Name = "Pelet Ikan Hias Tropis 100 g", Price = 25000, Rating = 4.8, ReviewsCount = 1890, Badge = "Terlaris", Stock = 200, Image = "assets/images/products/p19.jpg" },
+            new Product { Id = "p20", Pet = "ikan", Category = ProductCategory.Makanan, Name = "Pelet Koi Pewarna 1 kg", Price = 78000, OldPrice = 92000, Rating = 4.8, ReviewsCount = 760, Stock = 50, Image = "assets/images/products/p20.jpg" },
+            new Product { Id = "p21", Pet = "ikan", Category = ProductCategory.Camilan, Name = "Udang Kering Premium 200 g", Price = 35000, Rating = 4.7, ReviewsCount = 390, Stock = 65, Image = "assets/images/products/p21.jpg" },
+            new Product { Id = "p22", Pet = "ikan", Category = ProductCategory.Perlengkapan, Name = "Akuarium Bulat 5 L", Price = 129000, Rating = 4.6, ReviewsCount = 270, Badge = "Baru", Stock = 0, Image = "assets/images/products/p22.jpg" },
+            new Product { Id = "p23", Pet = "ikan", Category = ProductCategory.Perlengkapan, Name = "Akuarium Set 60 cm + Lampu LED", Price = 689000, OldPrice = 799000, Rating = 4.9, ReviewsCount = 180, Stock = 7, Image = "assets/images/products/p23.jpg" }
+        };
 
-            context.Products.AddRange(products);
-            context.SaveChanges();
-        }
+        var existingIds = context.Products
+            .Select(product => product.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        context.Products.AddRange(catalogProducts.Where(product => !existingIds.Contains(product.Id)));
+        context.SaveChanges();
 
         if (!context.Orders.Any())
         {

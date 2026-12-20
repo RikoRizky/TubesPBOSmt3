@@ -13,6 +13,8 @@ public static class ModelMappingExtensions
         {
             Id = product.Id,
             Name = product.Name,
+            Pet = product.Pet,
+            Image = product.Image,
             Category = product.Category switch
             {
                 ProductCategory.Makanan => "makanan",
