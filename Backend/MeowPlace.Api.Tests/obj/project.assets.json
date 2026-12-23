@@ -1738,19 +1738,19 @@
     ]
   },
   "packageFolders": {
-    "/Users/rikorizky/.nuget/packages/": {}
+    "C:\\Users\\User\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api.Tests/MeowPlace.Api.Tests.csproj",
+      "projectUniqueName": "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api.Tests\\MeowPlace.Api.Tests.csproj",
       "projectName": "MeowPlace.Api.Tests",
-      "projectPath": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api.Tests/MeowPlace.Api.Tests.csproj",
-      "packagesPath": "/Users/rikorizky/.nuget/packages/",
-      "outputPath": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api.Tests/obj/",
+      "projectPath": "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api.Tests\\MeowPlace.Api.Tests.csproj",
+      "packagesPath": "C:\\Users\\User\\.nuget\\packages\\",
+      "outputPath": "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api.Tests\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "/Users/rikorizky/.nuget/NuGet/NuGet.Config"
+        "C:\\Users\\User\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net10.0"
@@ -1763,8 +1763,8 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {
-            "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj": {
-              "projectPath": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj"
+            "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj": {
+              "projectPath": "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj"
             }
           }
         }
@@ -1823,7 +1823,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.401/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.405/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.CSharp": "(,4.7.32767]",
           "Microsoft.VisualBasic": "(,10.4.32767]",

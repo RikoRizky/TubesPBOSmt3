@@ -835,6 +835,790 @@
   <!-- hasil kompilasi TypeScript dari folder src/ (npm run build) -->
   <script src="./assets/js/app.js"></script>
 
+  <!-- ==================== MODAL CHECKOUT PENGIRIMAN & PEMBAYARAN ==================== -->
+  <div id="checkout-modal" class="custom-modal-backdrop" style="display:none;">
+    <div class="custom-modal-card">
+      <div class="modal-header">
+        <h3>📦 Formulir Pengiriman &amp; Pembayaran</h3>
+        <button type="button" class="modal-close-btn" onclick="closeCheckoutModal()">✕</button>
+      </div>
+      <form id="real-checkout-form" class="modal-body" onsubmit="handleRealCheckout(event)">
+        <div class="checkout-grid">
+          <div class="checkout-form-col">
+            <h4 style="margin-bottom:12px; color:var(--primary); font-size:0.95rem; font-weight:700;">1. Data Penerima Paket</h4>
+            <div class="form-group">
+              <label for="co-name">Nama Lengkap Penerima *</label>
+              <input type="text" id="co-name" placeholder="Contoh: Riko Rizky" required class="modal-input">
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="co-phone">Nomor WhatsApp / HP *</label>
+                <input type="tel" id="co-phone" placeholder="081234567890" required class="modal-input">
+              </div>
+              <div class="form-group">
+                <label for="co-email">Email Notifikasi *</label>
+                <input type="email" id="co-email" placeholder="nama@email.com" required class="modal-input">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="co-address">Alamat Lengkap Pengiriman *</label>
+              <textarea id="co-address" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota/kabupaten, kode pos" required class="modal-input"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="co-notes">Catatan Kurir (opsional)</label>
+              <input type="text" id="co-notes" placeholder="Contoh: Titipkan di satpam / pagar hitam" class="modal-input">
+            </div>
+
+            <h4 style="margin:16px 0 12px; color:var(--primary); font-size:0.95rem; font-weight:700;">2. Ekspedisi &amp; Pembayaran</h4>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="co-courier">Pilihan Kurir *</label>
+                <select id="co-courier" class="modal-input" onchange="updateCheckoutTotals()">
+                  <option value="Kurir MeowPlace (Same Day)">Kurir MeowPlace (Same Day) - Rekomendasi</option>
+                  <option value="SiCepat BEST">SiCepat BEST (1-2 hari)</option>
+                  <option value="JNE REG">JNE REG (2-3 hari)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="co-payment">Metode Pembayaran *</label>
+                <select id="co-payment" class="modal-input">
+                  <option value="QRIS">QRIS (GoPay, OVO, Dana, BCA Mobile)</option>
+                  <option value="Transfer BCA">Transfer Bank BCA</option>
+                  <option value="Transfer Mandiri">Transfer Bank Mandiri</option>
+                  <option value="COD">COD (Bayar Tunai di Tempat)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="checkout-summary-col">
+            <h4 style="margin-bottom:12px; color:var(--text-main); font-size:0.95rem; font-weight:700;">Ringkasan Pesanan</h4>
+            <div id="co-items-list" class="summary-items-list"></div>
+            <div class="summary-cost-box">
+              <div class="cost-row"><span>Subtotal Produk</span><span id="co-subtotal-text">Rp0</span></div>
+              <div class="cost-row"><span>Biaya Pengiriman</span><span id="co-shipping-text">Rp0</span></div>
+              <div class="cost-divider"></div>
+              <div class="cost-row total-row"><span>Total Pembayaran</span><strong id="co-total-text">Rp0</strong></div>
+            </div>
+            <button type="submit" id="co-submit-btn" class="btn btn-primary btn-block" style="margin-top:16px; padding:12px; font-size:1rem; border-radius:10px;">
+              Bayar Sekarang &amp; Konfirmasi
+            </button>
+            <p id="co-error-alert" class="modal-error-alert" style="display:none;"></p>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL STRUK TRANSAKSI RESMI ==================== -->
+  <div id="receipt-modal" class="custom-modal-backdrop" style="display:none;">
+    <div class="custom-modal-card receipt-card">
+      <div id="receipt-printable-area" class="receipt-content">
+        <div class="receipt-header">
+          <div class="receipt-brand">
+            <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+              <path d="M8 15 6.5 4.5l8.5 6h10l8.5-6L32 15c1.6 2.2 2.5 4.6 2.5 7.2C34.5 30 28 35 20 35S5.5 30 5.5 22.2C5.5 19.6 6.4 17.2 8 15Z" fill="#F97316" />
+              <path d="M9.6 12.6 9 8.6l3.6 2.6ZM30.4 12.6l.6-4-3.6 2.6Z" fill="#FED7AA" />
+              <circle cx="14.5" cy="22" r="2.2" fill="#2B1B12" />
+              <circle cx="25.5" cy="22" r="2.2" fill="#2B1B12" />
+              <path d="M18.2 26.4h3.6L20 28.5Z" fill="#2B1B12" />
+            </svg>
+            <h2>MeowPlace Petshop</h2>
+          </div>
+          <p class="receipt-subtitle">Bukti Pembelian Resmi — Terverifikasi Sistem</p>
+          <div class="receipt-status-badge">✓ PEMBAYARAN LUNAS</div>
+        </div>
+
+        <div class="receipt-dashed"></div>
+
+        <div class="receipt-meta-grid">
+          <div><span class="lbl">No. Transaksi</span><strong id="rec-order-id" class="hl-id">-</strong></div>
+          <div><span class="lbl">Waktu Pembelian</span><span id="rec-datetime">-</span></div>
+          <div><span class="lbl">Nama Penerima</span><strong id="rec-customer-name">-</strong></div>
+          <div><span class="lbl">Nomor HP/WA</span><span id="rec-phone">-</span></div>
+          <div><span class="lbl">Kurir Pengiriman</span><span id="rec-courier">-</span></div>
+          <div><span class="lbl">Metode Bayar</span><strong id="rec-payment-method">-</strong></div>
+          <div style="grid-column: span 2;"><span class="lbl">Alamat Pengiriman</span><span id="rec-address">-</span></div>
+        </div>
+
+        <div class="receipt-dashed"></div>
+
+        <div class="receipt-items-table">
+          <div class="rec-th">
+            <span>Item &amp; Qty</span>
+            <span style="text-align:right;">Subtotal</span>
+          </div>
+          <div id="rec-items-body" class="rec-tbody"></div>
+        </div>
+
+        <div class="receipt-dashed"></div>
+
+        <div class="receipt-totals">
+          <div class="rec-row"><span>Subtotal Barang:</span><span id="rec-subtotal">Rp0</span></div>
+          <div class="rec-row"><span>Ongkos Kirim:</span><span id="rec-shipping">Rp0</span></div>
+          <div class="rec-row grand-total"><span>TOTAL DIBAYAR:</span><strong id="rec-total">Rp0</strong></div>
+        </div>
+
+        <div class="receipt-dashed"></div>
+
+        <div class="receipt-footer-notes">
+          <p>🐾 Terima kasih sudah belanja di MeowPlace! Pesananmu langsung masuk ke sistem admin dan segera dikemas.</p>
+          <p style="margin-top:6px; font-size:0.75rem; color:#888;">Simpan nomor pesanan ini untuk melacak paketmu di Pusat Bantuan.</p>
+        </div>
+      </div>
+
+      <div class="receipt-actions-footer">
+        <div class="receipt-actions-row">
+          <button type="button" class="btn-receipt btn-receipt-outline" onclick="downloadReceiptAsJpg()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Unduh Struk (JPG)</span>
+          </button>
+          <button type="button" class="btn-receipt btn-receipt-outline" onclick="trackThisReceipt()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            <span>Lacak Pesanan</span>
+          </button>
+        </div>
+        <button type="button" class="btn-receipt btn-receipt-primary" onclick="closeReceiptModal()">Selesai &amp; Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .custom-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 27, 18, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      animation: modalFadeIn 0.25s ease-out;
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .custom-modal-card {
+      background: #FFFFFF;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(43, 27, 18, 0.2);
+      display: flex;
+      flex-direction: column;
+    }
+    .receipt-card { max-width: 500px; }
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid #E5E7EB;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { font-size: 1.15rem; font-weight: 700; color: #2B1B12; margin: 0; }
+    .modal-close-btn {
+      background: #F3F4F6;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4B5563;
+      transition: background 0.2s;
+    }
+    .modal-close-btn:hover { background: #E5E7EB; }
+    .modal-body { padding: 1.5rem; }
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 768px) {
+      .checkout-grid { grid-template-columns: 1fr; }
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+    .modal-input {
+      width: 100%;
+      border: 1.5px solid #D1D5DB;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.2s;
+      background: #FFFFFF;
+    }
+    .modal-input:focus {
+      outline: none;
+      border-color: #F97316;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .checkout-summary-col {
+      background: #FDFBF7;
+      border: 1px solid #FED7AA;
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+    }
+    .summary-items-list {
+      max-height: 200px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .summary-item-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 6px 0;
+      border-bottom: 1px dashed #E5E7EB;
+    }
+    .summary-cost-box {
+      margin-top: auto;
+      padding-top: 10px;
+    }
+    .cost-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: #4B5563;
+    }
+    .cost-divider {
+      height: 1px;
+      background: #E5E7EB;
+      margin: 8px 0;
+    }
+    .total-row {
+      font-size: 1.05rem;
+      color: #2B1B12;
+      font-weight: 700;
+    }
+    .modal-error-alert {
+      background: #FEE2E2;
+      color: #B91C1C;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-top: 10px;
+    }
+    .receipt-content {
+      padding: 1.75rem 1.75rem 1rem;
+      background: #FFF;
+      color: #2B1B12;
+      font-family: 'Plus Jakarta Sans', monospace, sans-serif;
+    }
+    .receipt-header { text-align: center; margin-bottom: 14px; }
+    .receipt-brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .receipt-brand h2 {
+      font-family: 'Fredoka', cursive;
+      font-size: 1.35rem;
+      margin: 0;
+      color: #2B1B12;
+    }
+    .receipt-subtitle { font-size: 0.78rem; color: #6B7280; margin: 2px 0 8px; }
+    .receipt-status-badge {
+      display: inline-block;
+      background: #D1FAE5;
+      color: #065F46;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+    .receipt-dashed {
+      border-bottom: 1.5px dashed #CBD5E1;
+      margin: 12px 0;
+    }
+    .receipt-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+    .receipt-meta-grid .lbl {
+      display: block;
+      color: #6B7280;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+    .receipt-meta-grid .hl-id { color: #F97316; font-size: 0.95rem; }
+    .receipt-items-table { font-size: 0.85rem; }
+    .rec-th {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      color: #4B5563;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+    .rec-item-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+    .rec-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+      color: #4B5563;
+    }
+    .grand-total {
+      font-size: 1.05rem;
+      color: #2B1B12;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+    .receipt-footer-notes {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #4B5563;
+      padding: 4px 0;
+    }
+    .receipt-actions-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 1.1rem 1.5rem 1.35rem;
+      background: #FDFBF8;
+      border-top: 1px solid #EFE7DF;
+      border-radius: 0 0 18px 18px;
+    }
+    .receipt-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-receipt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 42px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+    }
+    .btn-receipt-outline {
+      background: #FFFFFF;
+      color: #2B1B12;
+      border: 1.5px solid #E5DDD5;
+      box-shadow: 0 1px 2px rgba(43, 27, 18, 0.04);
+    }
+    .btn-receipt-outline:hover {
+      background: #FFF7ED;
+      border-color: #F97316;
+      color: #C2410C;
+      box-shadow: 0 4px 10px rgba(249, 115, 22, 0.12);
+      transform: translateY(-1px);
+    }
+    .btn-receipt-primary {
+      background: #2B1B12;
+      color: #FFFFFF;
+      border: 1.5px solid #2B1B12;
+      box-shadow: 0 4px 12px rgba(43, 27, 18, 0.16);
+    }
+    .btn-receipt-primary:hover {
+      background: #EA580C;
+      border-color: #EA580C;
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.28);
+      transform: translateY(-1px);
+    }
+    @media (max-width: 480px) {
+      .receipt-actions-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <script>
+    const API_ROOT = 'http://localhost:5050/api';
+    let currentCheckoutData = { items: [], subtotal: 0 };
+    let latestCreatedOrder = null;
+
+    window.addEventListener('meow:open-checkout', (e) => {
+      currentCheckoutData = e.detail;
+      openCheckoutModal();
+    });
+
+    function formatRupiah(num) {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+    }
+
+    function openCheckoutModal() {
+      const modal = document.getElementById('checkout-modal');
+      const itemsList = document.getElementById('co-items-list');
+
+      itemsList.innerHTML = currentCheckoutData.items.map(item => `
+        <div class="summary-item-row">
+          <div>
+            <strong>${item.name}</strong><br>
+            <span style="color:#6B7280; font-size:0.75rem;">${item.qty} × ${formatRupiah(item.price)}</span>
+          </div>
+          <strong>${formatRupiah(item.total)}</strong>
+        </div>
+      `).join('');
+
+      updateCheckoutTotals();
+      modal.style.display = 'flex';
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById('checkout-modal').style.display = 'none';
+    }
+
+    function updateCheckoutTotals() {
+      const subtotal = currentCheckoutData.subtotal || 0;
+      const courier = document.getElementById('co-courier').value;
+
+      let shipping = (subtotal >= 150000 && courier.includes('MeowPlace')) ? 0 : 15000;
+      if (courier.includes('SiCepat')) shipping = 12000;
+      if (courier.includes('JNE')) shipping = 15000;
+
+      const total = subtotal + shipping;
+
+      document.getElementById('co-subtotal-text').innerText = formatRupiah(subtotal);
+      document.getElementById('co-shipping-text').innerText = shipping === 0 ? 'GRATIS (Rp0)' : formatRupiah(shipping);
+      document.getElementById('co-total-text').innerText = formatRupiah(total);
+    }
+
+    function saveOrderToLocalStorage(order) {
+      try {
+        let history = JSON.parse(localStorage.getItem('meow_order_history') || '[]');
+        history = history.filter(o => o.id !== order.id);
+        history.unshift(order);
+        localStorage.setItem('meow_order_history', JSON.stringify(history));
+        if (order.email) localStorage.setItem('meow_last_email', order.email);
+      } catch {}
+    }
+
+    async function handleRealCheckout(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('co-error-alert');
+      const btn = document.getElementById('co-submit-btn');
+
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.innerText = 'Memproses Pesanan & Mengurangi Stok…';
+
+      const payload = {
+        customerName: document.getElementById('co-name').value.trim(),
+        phone: document.getElementById('co-phone').value.trim(),
+        email: document.getElementById('co-email').value.trim(),
+        address: document.getElementById('co-address').value.trim(),
+        courier: document.getElementById('co-courier').value,
+        paymentMethod: document.getElementById('co-payment').value,
+        notes: document.getElementById('co-notes').value.trim() || null,
+        items: currentCheckoutData.items.map(i => ({ productId: i.id, qty: i.qty }))
+      };
+
+      try {
+        const res = await fetch(`${API_ROOT}/orders/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || 'Gagal memproses transaksi.');
+        }
+
+        const order = await res.json();
+        latestCreatedOrder = order;
+
+        saveOrderToLocalStorage(order);
+
+        window.dispatchEvent(new CustomEvent('meow:cart-clear'));
+        window.dispatchEvent(new CustomEvent('meow:catalog-refresh'));
+
+        closeCheckoutModal();
+        openReceiptModal(order);
+      } catch (err) {
+        errBox.innerText = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Bayar Sekarang & Konfirmasi';
+      }
+    }
+
+    function openReceiptModal(order) {
+      latestCreatedOrder = order;
+      document.getElementById('rec-order-id').innerText = order.id;
+      document.getElementById('rec-datetime').innerText = new Date(order.createdAt || Date.now()).toLocaleString('id-ID', {
+        dateStyle: 'medium', timeStyle: 'short'
+      });
+      document.getElementById('rec-customer-name').innerText = order.customerName;
+      document.getElementById('rec-phone').innerText = order.phone || '-';
+      document.getElementById('rec-courier').innerText = order.courier;
+      document.getElementById('rec-payment-method').innerText = order.paymentMethod || 'QRIS';
+      document.getElementById('rec-address').innerText = order.address;
+
+      const itemsBody = document.getElementById('rec-items-body');
+      itemsBody.innerHTML = order.items.map(i => {
+        const pName = i.product ? i.product.name : i.productId;
+        const pPrice = i.product ? i.product.price : 0;
+        return `
+          <div class="rec-item-row">
+            <div><strong>${pName}</strong> <span style="color:#6B7280; font-size:0.75rem;">(${i.qty}×)</span></div>
+            <strong>${formatRupiah(pPrice * i.qty)}</strong>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('rec-subtotal').innerText = formatRupiah(order.subtotal);
+      document.getElementById('rec-shipping').innerText = order.shippingFee === 0 ? 'Rp0 (Gratis)' : formatRupiah(order.shippingFee);
+      document.getElementById('rec-total').innerText = formatRupiah(order.total);
+
+      document.getElementById('receipt-modal').style.display = 'flex';
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').style.display = 'none';
+    }
+
+    function downloadReceiptAsJpg() {
+      const orderId = document.getElementById('rec-order-id').innerText || 'MeowPlace';
+      const datetime = document.getElementById('rec-datetime').innerText || '-';
+      const customerName = document.getElementById('rec-customer-name').innerText || '-';
+      const phone = document.getElementById('rec-phone').innerText || '-';
+      const courier = document.getElementById('rec-courier').innerText || '-';
+      const paymentMethod = document.getElementById('rec-payment-method').innerText || 'QRIS';
+      const address = document.getElementById('rec-address').innerText || '-';
+      const subtotalText = document.getElementById('rec-subtotal').innerText || 'Rp0';
+      const shippingText = document.getElementById('rec-shipping').innerText || 'Rp0';
+      const totalText = document.getElementById('rec-total').innerText || 'Rp0';
+
+      const items = (latestCreatedOrder && Array.isArray(latestCreatedOrder.items))
+        ? latestCreatedOrder.items.map(i => {
+            const name = i.product ? i.product.name : i.productId;
+            const price = i.product ? i.product.price : 0;
+            return { name, qty: i.qty, total: formatRupiah(price * i.qty) };
+          })
+        : [];
+
+      const scale = 2;
+      const width = 520;
+      const pad = 34;
+      const innerW = width - pad * 2;
+      const tmp = document.createElement('canvas').getContext('2d');
+      const wrapText = (ctx, text, maxW, font) => {
+        ctx.font = font;
+        const words = String(text || '-').split(/\s+/);
+        const lines = [];
+        let line = '';
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (ctx.measureText(test).width > maxW && line) {
+            lines.push(line);
+            line = w;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines.length ? lines : ['-'];
+      };
+
+      const addrLines = wrapText(tmp, address, innerW, '500 13px "Plus Jakarta Sans", sans-serif');
+      const itemRows = items.map(it => ({
+        lines: wrapText(tmp, `${it.name} (${it.qty}x)`, innerW - 115, '600 13.5px "Plus Jakarta Sans", sans-serif'),
+        total: it.total
+      }));
+      const itemsHeight = itemRows.reduce((acc, r) => acc + Math.max(26, r.lines.length * 18 + 8), 0);
+      const height = 470 + addrLines.length * 18 + itemsHeight;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#F97316';
+      ctx.fillRect(0, 0, width, 6);
+
+      const drawDashed = (yPos) => {
+        ctx.save();
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad, yPos);
+        ctx.lineTo(width - pad, yPos);
+        ctx.stroke();
+        ctx.restore();
+      };
+      const roundRect = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      };
+
+      let y = 44;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#2B1B12';
+      ctx.font = '700 22px "Fredoka", "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('MeowPlace Petshop', width / 2, y);
+      y += 20;
+      ctx.fillStyle = '#6B7280';
+      ctx.font = '500 12.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Bukti Pembelian Resmi — Terverifikasi Sistem', width / 2, y);
+      y += 14;
+      const badgeW = 166;
+      const badgeH = 26;
+      roundRect((width - badgeW) / 2, y, badgeW, badgeH, 13);
+      ctx.fillStyle = '#D1FAE5';
+      ctx.fill();
+      ctx.fillStyle = '#065F46';
+      ctx.font = '700 11.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('✓ PEMBAYARAN LUNAS', width / 2, y + 17);
+      y += 44;
+      drawDashed(y);
+
+      y += 22;
+      const col2X = pad + innerW / 2 + 8;
+      const drawMeta = (x, yPos, label, val, opts = {}) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#6B7280';
+        ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(label.toUpperCase(), x, yPos);
+        ctx.fillStyle = opts.color || '#2B1B12';
+        ctx.font = opts.font || '600 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(val, x, yPos + 17);
+      };
+      drawMeta(pad, y, 'No. Transaksi', orderId, { color: '#F97316', font: '700 15px "Plus Jakarta Sans", sans-serif' });
+      drawMeta(col2X, y, 'Waktu Pembelian', datetime, { font: '500 13px "Plus Jakarta Sans", sans-serif' });
+      y += 44;
+      drawMeta(pad, y, 'Nama Penerima', customerName, { font: '700 13.5px "Plus Jakarta Sans", sans-serif' });
+      drawMeta(col2X, y, 'Nomor HP/WA', phone, { font: '500 13px "Plus Jakarta Sans", sans-serif' });
+      y += 44;
+      drawMeta(pad, y, 'Kurir Pengiriman', courier, { font: '500 13px "Plus Jakarta Sans", sans-serif' });
+      drawMeta(col2X, y, 'Metode Bayar', paymentMethod, { font: '700 13px "Plus Jakarta Sans", sans-serif' });
+      y += 44;
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#6B7280';
+      ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('ALAMAT PENGIRIMAN', pad, y);
+      y += 17;
+      ctx.fillStyle = '#2B1B12';
+      ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
+      for (const ln of addrLines) {
+        ctx.fillText(ln, pad, y);
+        y += 18;
+      }
+      y += 6;
+      drawDashed(y);
+
+      y += 22;
+      ctx.fillStyle = '#4B5563';
+      ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Item & Qty', pad, y);
+      ctx.textAlign = 'right';
+      ctx.fillText('Subtotal', width - pad, y);
+      y += 22;
+      for (const r of itemRows) {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#2B1B12';
+        ctx.font = '600 13.5px "Plus Jakarta Sans", sans-serif';
+        r.lines.forEach((ln, idx) => ctx.fillText(ln, pad, y + idx * 18));
+        ctx.textAlign = 'right';
+        ctx.font = '700 13.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(r.total, width - pad, y);
+        y += Math.max(26, r.lines.length * 18 + 8);
+      }
+      y += 4;
+      drawDashed(y);
+
+      y += 24;
+      const drawTotalRow = (label, val, isGrand = false) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = isGrand ? '#2B1B12' : '#4B5563';
+        ctx.font = isGrand ? '800 16px "Plus Jakarta Sans", sans-serif' : '500 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(label, pad, y);
+        ctx.textAlign = 'right';
+        ctx.font = isGrand ? '800 16px "Plus Jakarta Sans", sans-serif' : '600 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(val, width - pad, y);
+        y += isGrand ? 26 : 22;
+      };
+      drawTotalRow('Subtotal Barang:', subtotalText);
+      drawTotalRow('Ongkos Kirim:', shippingText);
+      y += 4;
+      drawTotalRow('TOTAL DIBAYAR:', totalText, true);
+      drawDashed(y);
+      y += 26;
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#4B5563';
+      ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Terima kasih sudah belanja di MeowPlace!', width / 2, y);
+      y += 18;
+      ctx.fillStyle = '#6B7280';
+      ctx.font = '500 11.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Simpan nomor pesanan ini untuk melacak paketmu di Pusat Bantuan.', width / 2, y);
+
+      const link = document.createElement('a');
+      link.download = `Struk-MeowPlace-${orderId.replace(/[^A-Za-z0-9-_]/g, '')}.jpg`;
+      link.href = canvas.toDataURL('image/jpeg', 0.95);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function trackThisReceipt() {
+      closeReceiptModal();
+      const orderInput = document.getElementById('track-order');
+      const emailInput = document.getElementById('track-email');
+      if (latestCreatedOrder && orderInput && emailInput) {
+        orderInput.value = latestCreatedOrder.id;
+        if (latestCreatedOrder.email) emailInput.value = latestCreatedOrder.email;
+        document.getElementById('lacak-pesanan')?.scrollIntoView({ behavior: 'smooth' });
+        const trackForm = document.querySelector('[data-track-form]');
+        if (trackForm) requestAnimationFrame(() => trackForm.requestSubmit());
+      } else {
+        document.getElementById('lacak-pesanan')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  </script>
+
   <script>
     const reviewForm = document.getElementById('customer-review-form');
     if (reviewForm) {
