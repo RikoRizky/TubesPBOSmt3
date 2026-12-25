@@ -804,7 +804,7 @@
 
 
   <!-- hasil kompilasi TypeScript dari folder src/ (npm run build) -->
-  <script src="./assets/js/app.js"></script>
+  <script src="./assets/js/app.js?v=20261225f"></script>
 
   <!-- ==================== MODAL CHECKOUT PENGIRIMAN & PEMBAYARAN ==================== -->
   <div id="checkout-modal" class="custom-modal-backdrop" style="display:none;">
@@ -838,27 +838,6 @@
             <div class="form-group">
               <label for="co-notes">Catatan Kurir (opsional)</label>
               <input type="text" id="co-notes" placeholder="Contoh: Titipkan di satpam / pagar hitam" class="modal-input">
-            </div>
-
-            <h4 style="margin:16px 0 12px; color:var(--primary); font-size:0.95rem; font-weight:700;">2. Ekspedisi &amp; Pembayaran</h4>
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="co-courier">Pilihan Kurir *</label>
-                <select id="co-courier" class="modal-input" onchange="updateCheckoutTotals()">
-                  <option value="Kurir MeowPlace (Same Day)">Kurir MeowPlace (Same Day) - Rekomendasi</option>
-                  <option value="SiCepat BEST">SiCepat BEST (1-2 hari)</option>
-                  <option value="JNE REG">JNE REG (2-3 hari)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="co-payment">Metode Pembayaran *</label>
-                <select id="co-payment" class="modal-input">
-                  <option value="QRIS">QRIS (GoPay, OVO, Dana, BCA Mobile)</option>
-                  <option value="Transfer BCA">Transfer Bank BCA</option>
-                  <option value="Transfer Mandiri">Transfer Bank Mandiri</option>
-                  <option value="COD">COD (Bayar Tunai di Tempat)</option>
-                </select>
-              </div>
             </div>
           </div>
 
@@ -1270,12 +1249,7 @@
 
     function updateCheckoutTotals() {
       const subtotal = currentCheckoutData.subtotal || 0;
-      const courier = document.getElementById('co-courier').value;
-
-      let shipping = (subtotal >= 150000 && courier.includes('MeowPlace')) ? 0 : 15000;
-      if (courier.includes('SiCepat')) shipping = 12000;
-      if (courier.includes('JNE')) shipping = 15000;
-
+      const shipping = subtotal >= 200000 ? 0 : 15000;
       const total = subtotal + shipping;
 
       document.getElementById('co-subtotal-text').innerText = formatRupiah(subtotal);
@@ -1307,13 +1281,18 @@
         phone: document.getElementById('co-phone').value.trim(),
         email: document.getElementById('co-email').value.trim(),
         address: document.getElementById('co-address').value.trim(),
-        courier: document.getElementById('co-courier').value,
-        paymentMethod: document.getElementById('co-payment').value,
+        courier: 'Kurir MeowPlace (Same Day)',
+        paymentMethod: 'Midtrans',
         notes: document.getElementById('co-notes').value.trim() || null,
         items: currentCheckoutData.items.map(i => ({ productId: i.id, qty: i.qty }))
       };
 
       try {
+        const midtransCfg = window.meowMidtrans
+          ? await window.meowMidtrans.getConfig()
+          : { enabled: false };
+        payload.useMidtrans = Boolean(midtransCfg.enabled);
+
         const res = await fetch(`${API_ROOT}/orders/checkout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1333,8 +1312,25 @@
         window.dispatchEvent(new CustomEvent('meow:cart-clear'));
         window.dispatchEvent(new CustomEvent('meow:catalog-refresh'));
 
-        closeCheckoutModal();
-        openReceiptModal(order);
+        if (midtransCfg.enabled && window.meowMidtrans) {
+          await window.meowMidtrans.payOrder(order, midtransCfg, {
+            onBeforeOpen: () => closeCheckoutModal(),
+            onPaid: (paidOrder) => {
+              latestCreatedOrder = paidOrder;
+              saveOrderToLocalStorage(paidOrder);
+              openReceiptModal(paidOrder);
+            },
+            onPendingOrClose: (msg) => {
+              alert(msg);
+            },
+            onError: (msg) => {
+              alert(msg);
+            }
+          });
+        } else {
+          closeCheckoutModal();
+          openReceiptModal(order);
+        }
       } catch (err) {
         errBox.innerText = err.message;
         errBox.style.display = 'block';
@@ -1346,6 +1342,13 @@
 
     function openReceiptModal(order) {
       latestCreatedOrder = order;
+      const badge = document.querySelector('#receipt-modal .receipt-status-badge');
+      if (badge) {
+        const isPending = (order.status || '').toLowerCase() === 'dibuat';
+        badge.textContent = isPending ? '⏳ MENUNGGU PEMBAYARAN' : '✓ PEMBAYARAN LUNAS';
+        badge.style.background = isPending ? '#FEF3C7' : '#D1FAE5';
+        badge.style.color = isPending ? '#92400E' : '#065F46';
+      }
       document.getElementById('rec-order-id').innerText = order.id;
       document.getElementById('rec-datetime').innerText = new Date(order.createdAt || Date.now()).toLocaleString('id-ID', {
         dateStyle: 'medium', timeStyle: 'short'

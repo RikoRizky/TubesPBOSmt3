@@ -79,6 +79,11 @@ export class SharedHistoryModal {
         SharedHistoryModal.goToReview();
       };
     }
+    if (typeof w.resumeMidtransPayment !== 'function') {
+      w.resumeMidtransPayment = (id: string) => {
+        void SharedHistoryModal.resumePayment(id);
+      };
+    }
   }
 
   private static modalHTML(): string {
@@ -253,6 +258,7 @@ export class SharedHistoryModal {
                 <div style="font-weight:700; font-size:1rem; color:#2B1B12;">${formatRupiah(o.total)}</div>
               </div>
               <div style="display:flex; gap:6px;">
+                ${o.status === 'dibuat' ? `<button class="btn btn-primary btn-sm" onclick="resumeMidtransPayment('${safeId}')">💳 Bayar</button>` : ''}
                 <button class="btn btn-outline btn-sm" onclick="showReceiptById('${safeId}')">🧾 Struk</button>
                 <button class="btn btn-outline btn-sm" onclick="goToOrderTrackFromHistory('${safeId}', '${safeEmail}')">🚚 Lacak</button>
                 ${o.status === 'sampai' ? `<button class="btn btn-primary btn-sm" onclick="goToOrderReviewFromHistory()">⭐ Ulas</button>` : ''}
@@ -304,5 +310,28 @@ export class SharedHistoryModal {
       return;
     }
     window.location.href = 'bantuan.html#penilaian';
+  }
+
+  static async resumePayment(orderId: string): Promise<void> {
+    const midtrans = window.meowMidtrans;
+    if (!midtrans) return;
+    try {
+      const cfg = await midtrans.getConfig();
+      if (!cfg.enabled) {
+        alert('Midtrans belum dikonfigurasi.');
+        return;
+      }
+      await midtrans.payOrder({ id: orderId }, cfg, {
+        onBeforeOpen: () => SharedHistoryModal.close(),
+        onPaid: (paidOrder) => {
+          const w = window as unknown as { openReceiptModal?: (o: unknown) => void };
+          w.openReceiptModal?.(paidOrder);
+        },
+        onPendingOrClose: (msg) => alert(msg),
+        onError: (msg) => alert(msg),
+      });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : String(err));
+    }
   }
 }

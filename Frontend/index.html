@@ -730,7 +730,7 @@
 
 
   <!-- hasil kompilasi TypeScript dari folder src/ (npm run build) -->
-  <script src="./assets/js/app.js"></script>
+  <script src="./assets/js/app.js?v=20261225f"></script>
 
   <!-- ==================== MODAL CHECKOUT PENGIRIMAN & PEMBAYARAN ==================== -->
   <div id="checkout-modal" class="custom-modal-backdrop" style="display:none;">
@@ -764,27 +764,6 @@
             <div class="form-group">
               <label for="co-notes">Catatan Kurir (opsional)</label>
               <input type="text" id="co-notes" placeholder="Contoh: Titipkan di satpam / pagar hitam" class="modal-input">
-            </div>
-
-            <h4 style="margin:16px 0 12px; color:var(--primary); font-size:0.95rem; font-weight:700;">2. Ekspedisi &amp; Pembayaran</h4>
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="co-courier">Pilihan Kurir *</label>
-                <select id="co-courier" class="modal-input" onchange="updateCheckoutTotals()">
-                  <option value="Kurir MeowPlace (Same Day)">Kurir MeowPlace (Same Day) - Rekomendasi</option>
-                  <option value="SiCepat BEST">SiCepat BEST (1-2 hari)</option>
-                  <option value="JNE REG">JNE REG (2-3 hari)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="co-payment">Metode Pembayaran *</label>
-                <select id="co-payment" class="modal-input">
-                  <option value="QRIS">QRIS (GoPay, OVO, Dana, BCA Mobile)</option>
-                  <option value="Transfer BCA">Transfer Bank BCA</option>
-                  <option value="Transfer Mandiri">Transfer Bank Mandiri</option>
-                  <option value="COD">COD (Bayar Tunai di Tempat)</option>
-                </select>
-              </div>
             </div>
           </div>
 
@@ -1363,13 +1342,7 @@
 
     function updateCheckoutTotals() {
       const subtotal = currentCheckoutData.subtotal || 0;
-      const courier = document.getElementById('co-courier').value;
-
-      // Gratis ongkir jika belanja >= Rp150.000 untuk kurir MeowPlace
-      let shipping = (subtotal >= 150000 && courier.includes('MeowPlace')) ? 0 : 15000;
-      if (courier.includes('SiCepat')) shipping = 12000;
-      if (courier.includes('JNE')) shipping = 15000;
-
+      const shipping = subtotal >= 200000 ? 0 : 15000;
       const total = subtotal + shipping;
 
       document.getElementById('co-subtotal-text').innerText = formatRupiah(subtotal);
@@ -1391,13 +1364,18 @@
         phone: document.getElementById('co-phone').value.trim(),
         email: document.getElementById('co-email').value.trim(),
         address: document.getElementById('co-address').value.trim(),
-        courier: document.getElementById('co-courier').value,
-        paymentMethod: document.getElementById('co-payment').value,
+        courier: 'Kurir MeowPlace (Same Day)',
+        paymentMethod: 'Midtrans',
         notes: document.getElementById('co-notes').value.trim() || null,
         items: currentCheckoutData.items.map(i => ({ productId: i.id, qty: i.qty }))
       };
 
       try {
+        const midtransCfg = window.meowMidtrans
+          ? await window.meowMidtrans.getConfig()
+          : { enabled: false };
+        payload.useMidtrans = Boolean(midtransCfg.enabled);
+
         const res = await fetch(`${API_ROOT}/orders/checkout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1419,9 +1397,26 @@
         window.dispatchEvent(new CustomEvent('meow:cart-clear'));
         window.dispatchEvent(new CustomEvent('meow:catalog-refresh'));
 
-        // Tutup modal checkout & buka struk transaksi
-        closeCheckoutModal();
-        openReceiptModal(order);
+        if (midtransCfg.enabled && window.meowMidtrans) {
+          await window.meowMidtrans.payOrder(order, midtransCfg, {
+            onBeforeOpen: () => closeCheckoutModal(),
+            onPaid: (paidOrder) => {
+              latestCreatedOrder = paidOrder;
+              saveOrderToLocalStorage(paidOrder);
+              openReceiptModal(paidOrder);
+            },
+            onPendingOrClose: (msg) => {
+              alert(msg);
+            },
+            onError: (msg) => {
+              alert(msg);
+            }
+          });
+        } else {
+          // Tutup modal checkout & buka struk transaksi
+          closeCheckoutModal();
+          openReceiptModal(order);
+        }
       } catch (err) {
         errBox.innerText = err.message;
         errBox.style.display = 'block';
@@ -1434,6 +1429,13 @@
     // 3. STRUK PEMBAYARAN RESMI
     function openReceiptModal(order) {
       latestCreatedOrder = order;
+      const badge = document.querySelector('#receipt-modal .receipt-status-badge');
+      if (badge) {
+        const isPending = (order.status || '').toLowerCase() === 'dibuat';
+        badge.textContent = isPending ? '⏳ MENUNGGU PEMBAYARAN' : '✓ PEMBAYARAN LUNAS';
+        badge.style.background = isPending ? '#FEF3C7' : '#D1FAE5';
+        badge.style.color = isPending ? '#92400E' : '#065F46';
+      }
       document.getElementById('rec-order-id').innerText = order.id;
       document.getElementById('rec-datetime').innerText = new Date(order.createdAt || Date.now()).toLocaleString('id-ID', {
         dateStyle: 'medium', timeStyle: 'short'
@@ -1698,7 +1700,7 @@
       }
     }
 
-    // 4. RIWAYAT PESANAN (ORDER HISTORY)
+    // 4. RIWAYAT PESANAN (ditangani bersama oleh SharedHistoryModal.ts di semua halaman)
     function saveOrderToLocalStorage(order) {
       try {
         let history = JSON.parse(localStorage.getItem('meow_order_history') || '[]');
@@ -1707,153 +1709,6 @@
         localStorage.setItem('meow_order_history', JSON.stringify(history));
         if (order.email) localStorage.setItem('meow_last_email', order.email);
       } catch {}
-    }
-
-    async function openHistoryModal(e) {
-      if (e) e.preventDefault();
-      const modal = document.getElementById('history-modal');
-      const emailInput = document.getElementById('hist-email-input');
-      const savedEmail = localStorage.getItem('meow_last_email') || '';
-      if (emailInput && !emailInput.value && savedEmail) {
-        emailInput.value = savedEmail;
-      }
-
-      modal.style.display = 'flex';
-
-      let localOrders = [];
-      try {
-        localOrders = JSON.parse(localStorage.getItem('meow_order_history') || '[]');
-      } catch {}
-
-      if (savedEmail) {
-        await searchHistoryByEmail();
-      } else if (localOrders.length > 0) {
-        // Segarkan status terbaru dari database untuk setiap pesanan lokal
-        const refreshed = await Promise.all(
-          localOrders.map(async (localOrder) => {
-            try {
-              const res = await fetch(`${API_ROOT}/orders/${encodeURIComponent(localOrder.id)}`);
-              return res.ok ? await res.json() : localOrder;
-            } catch {
-              return localOrder;
-            }
-          })
-        );
-        localStorage.setItem('meow_order_history', JSON.stringify(refreshed));
-        renderHistoryCards(refreshed);
-      } else {
-        renderHistoryCards(localOrders);
-      }
-    }
-
-    function closeHistoryModal() {
-      document.getElementById('history-modal').style.display = 'none';
-    }
-
-    if (new URLSearchParams(window.location.search).get('riwayat') === '1') {
-      openHistoryModal();
-    }
-
-    async function searchHistoryByEmail() {
-      const email = document.getElementById('hist-email-input').value.trim();
-      const container = document.getElementById('history-orders-container');
-
-      if (!email) {
-        let localOrders = [];
-        try { localOrders = JSON.parse(localStorage.getItem('meow_order_history') || '[]'); } catch {}
-        renderHistoryCards(localOrders);
-        return;
-      }
-
-      container.innerHTML = '<p style="text-align:center; padding:1.5rem; color:#6B7280;">Memuat riwayat pesanan dari database…</p>';
-
-      try {
-        const res = await fetch(`${API_ROOT}/orders/history?email=${encodeURIComponent(email)}`);
-        if (!res.ok) throw new Error('Gagal memuat pesanan');
-        const orders = await res.json();
-
-        localStorage.setItem('meow_last_email', email);
-        if (orders.length > 0) {
-          localStorage.setItem('meow_order_history', JSON.stringify(orders));
-        }
-
-        renderHistoryCards(orders);
-      } catch (err) {
-        let localOrders = [];
-        try { localOrders = JSON.parse(localStorage.getItem('meow_order_history') || '[]'); } catch {}
-        renderHistoryCards(localOrders);
-      }
-    }
-
-    function renderHistoryCards(orders) {
-      const container = document.getElementById('history-orders-container');
-      if (!orders || orders.length === 0) {
-        container.innerHTML = `
-          <div style="text-align:center; padding: 2.5rem 1rem;">
-            <span style="font-size:3rem; display:block; margin-bottom:10px;">📦</span>
-            <h4 style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">Belum Ada Riwayat Pesanan</h4>
-            <p style="font-size:0.85rem; color:#6B7280; margin-bottom:16px;">Semua pesanan yang kamu buat di MeowPlace akan tersimpan otomatis di sini.</p>
-            <button class="btn btn-primary btn-sm" onclick="closeHistoryModal()">Mulai Belanja Sekarang</button>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = orders.map(o => {
-        const dt = new Date(o.createdAt || Date.now()).toLocaleDateString('id-ID', {
-          day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-        });
-        const itemsList = o.items.map(i => {
-          const pName = i.product ? i.product.name : i.productId;
-          return `<div style="font-size:0.83rem; color:#374151;">• ${pName} <strong>(${i.qty}×)</strong></div>`;
-        }).join('');
-
-        return `
-          <div style="border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 16px; background: #FFF; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-              <div>
-                <span style="font-size:0.72rem; color:#6B7280; text-transform:uppercase;">Nomor Pesanan</span>
-                <div style="font-size:1.05rem; font-weight:700; color:var(--primary);">${o.id}</div>
-                <span style="font-size:0.75rem; color:#6B7280;">📅 ${dt}</span>
-              </div>
-              <span class="status-badge status-${o.status}">${o.status}</span>
-            </div>
-
-            <div style="margin: 8px 0; background: #FDFBF7; padding: 8px 12px; border-radius: 8px; border: 1px solid #FED7AA;">
-              ${itemsList}
-            </div>
-
-            <div style="font-size:0.78rem; color:#4B5563; display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
-              <span>🚚 ${o.courier || 'Kurir MeowPlace'}</span>
-              ${o.resi ? `<span>📦 Resi: <strong>${o.resi}</strong></span>` : ''}
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #E5E7EB; padding-top:10px; margin-top:8px; flex-wrap:wrap; gap:8px;">
-              <div>
-                <span style="font-size:0.72rem; color:#6B7280;">Total Belanja (${o.paymentMethod || 'QRIS'})</span>
-                <div style="font-weight:700; font-size:1rem; color:#2B1B12;">${formatRupiah(o.total)}</div>
-              </div>
-              <div style="display:flex; gap:6px;">
-                <button class="btn btn-outline btn-sm" onclick="showReceiptById('${o.id}')">🧾 Struk</button>
-                <a href="bantuan.html?order=${encodeURIComponent(o.id)}&email=${encodeURIComponent(o.email)}#lacak-pesanan" class="btn btn-outline btn-sm">🚚 Lacak</a>
-                ${o.status === 'sampai' ? `<a href="bantuan.html#penilaian" class="btn btn-primary btn-sm">⭐ Ulas</a>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function showReceiptById(orderId) {
-      try {
-        const res = await fetch(`${API_ROOT}/orders/${orderId}`);
-        if (!res.ok) throw new Error('Gagal mengambil data pesanan.');
-        const order = await res.json();
-        closeHistoryModal();
-        openReceiptModal(order);
-      } catch (err) {
-        alert('Gagal membuka struk: ' + err.message);
-      }
     }
   </script>
 

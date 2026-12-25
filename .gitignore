@@ -1,0 +1,7 @@
+# Compiled C# artifacts & local secrets
+Backend/**/bin/
+Backend/**/obj/
+Backend/MeowPlace.Api/appsettings.Development.json
+Backend/MeowPlace.Api/meowplace.db
+Frontend/node_modules/
+.DS_Store

@@ -23,6 +23,7 @@ builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddHttpClient<IMidtransService, MidtransService>();
 
 // 4. CORS agar Frontend bisa menghubungi API tanpa blokir browser
 builder.Services.AddCors(options =>

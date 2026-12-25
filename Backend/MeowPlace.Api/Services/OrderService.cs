@@ -113,9 +113,12 @@ public class OrderService : IOrderService
 
             var timeline = new Dictionary<string, string>
             {
-                ["dibuat"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:sszzz"),
-                ["dibayar"] = DateTime.UtcNow.AddMinutes(2).ToString("yyyy-MM-ddTHH:mm:sszzz")
+                ["dibuat"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:sszzz")
             };
+            if (!request.UseMidtrans)
+            {
+                timeline["dibayar"] = DateTime.UtcNow.AddMinutes(2).ToString("yyyy-MM-ddTHH:mm:sszzz");
+            }
 
             var order = new Order
             {
@@ -128,7 +131,7 @@ public class OrderService : IOrderService
                 PaymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "QRIS" : request.PaymentMethod.Trim(),
                 Notes = request.Notes,
                 Eta = DateTime.UtcNow.AddDays(2).ToString("dddd, d MMM yyyy"),
-                Status = OrderStatus.Dibayar,
+                Status = request.UseMidtrans ? OrderStatus.Dibuat : OrderStatus.Dibayar,
                 Subtotal = subtotal,
                 ShippingFee = shippingFee,
                 Total = total,

@@ -99,6 +99,7 @@ public class CheckoutRequestDto
     public string Courier { get; set; } = "Kurir MeowPlace (Same Day)";
     public string PaymentMethod { get; set; } = "QRIS";
     public string? Notes { get; set; }
+    public bool UseMidtrans { get; set; } = false;
     public List<CheckoutItemDto> Items { get; set; } = new();
 }
 

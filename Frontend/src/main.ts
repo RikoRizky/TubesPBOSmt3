@@ -19,6 +19,7 @@ import { MockNewsletterService } from './services/mock/MockNewsletterService';
 import { MockOrderService } from './services/mock/MockOrderService';
 import { MockProductRepository } from './services/mock/MockProductRepository';
 import { StorageFactory } from './services/storage/StorageFactory';
+import { MidtransCheckout } from './ui/MidtransCheckout';
 import { SharedHistoryModal } from './ui/SharedHistoryModal';
 import { SharedNavbar } from './ui/SharedNavbar';
 
@@ -55,6 +56,7 @@ function createPage(app: App): Page {
 
 SharedNavbar.mount();
 SharedHistoryModal.mount();
+MidtransCheckout.mount();
 
 const app = new App(createServices());
 app.start(createPage(app));
