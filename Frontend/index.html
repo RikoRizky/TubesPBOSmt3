@@ -1335,7 +1335,11 @@
         if (logoClickCount >= 5) {
           e.preventDefault();
           logoClickCount = 0;
-          openAdminLoginModal();
+          if (localStorage.getItem('meow_admin_token')) {
+            window.location.href = 'admin.html';
+          } else {
+            openAdminLoginModal();
+          }
         }
       });
     });
@@ -1373,8 +1377,8 @@
         }
 
         // Simpan sesi admin
-        sessionStorage.setItem('meow_admin_token', data.token);
-        sessionStorage.setItem('meow_admin_user', JSON.stringify({ username: data.username, fullName: data.fullName }));
+        localStorage.setItem('meow_admin_token', data.token);
+        localStorage.setItem('meow_admin_user', JSON.stringify({ username: data.username, fullName: data.fullName }));
 
         // Arahkan ke dashboard admin
         window.location.href = 'admin.html';

@@ -105,7 +105,14 @@ export class ReturnForm extends AsyncForm {
 
     if (!result.ok) {
       const id = escapeHtml(orderId);
-      if (result.error === 'not_delivered') {
+      if (result.error === 'already_requested') {
+        this.showAlert(`Pesanan <strong>${id}</strong> sudah dalam proses pengajuan pengembalian
+          (Tiket: <strong>${escapeHtml(result.ticket)}</strong> · Status: <strong>${escapeHtml(result.returnStatus)}</strong>).
+          Mengalihkan ke panel <strong>Cek progres pengembalian</strong> di bawah…`);
+        window.dispatchEvent(new CustomEvent('meow:check-return-progress', {
+          detail: { orderId, email },
+        }));
+      } else if (result.error === 'not_delivered') {
         const label = Order.STEPS.find((step) => step.status === result.status)?.label.toLowerCase() ?? result.status;
         this.showAlert(`Pesanan <strong>${id}</strong> masih <strong>${label}</strong>.
           Pengembalian bisa diajukan setelah pesanan sampai.`);

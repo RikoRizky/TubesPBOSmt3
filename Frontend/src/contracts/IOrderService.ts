@@ -16,7 +16,8 @@ export interface ReturnRequest {
 export type ReturnResult =
   | { ok: true; ticket: string }
   | { ok: false; error: 'not_found' }
-  | { ok: false; error: 'not_delivered'; status: OrderStatus };
+  | { ok: false; error: 'not_delivered'; status: OrderStatus }
+  | { ok: false; error: 'already_requested'; ticket: string; returnStatus: string };
 
 /**
  * INTERFACE: layanan pesanan tanpa login (nomor pesanan + email).

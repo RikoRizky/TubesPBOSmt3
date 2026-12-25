@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MeowPlace.Api.Data;
 using MeowPlace.Api.Models.Entities;
 using MeowPlace.Api.Models.Enums;
@@ -26,9 +27,14 @@ public class ReturnsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> RequestReturn([FromForm] string orderId, [FromForm] string email, [FromForm] string reason, [FromForm] string note, IFormFile? photo)
+    public async Task<IActionResult> RequestReturn(
+        [FromForm] string orderId,
+        [FromForm] string email,
+        [FromForm] string reason,
+        [FromForm] string? note = null,
+        IFormFile? photo = null)
     {
-        var order = await _orderRepository.FindByIdAndEmailAsync(orderId, email);
+        var order = await _orderRepository.FindByIdAndEmailAsync(orderId.Trim(), email.Trim());
         if (order == null)
         {
             return NotFound(new { message = "Pesanan tidak ditemukan." });
@@ -46,6 +52,22 @@ public class ReturnsController : ControllerBase
                 _ => "proses"
             };
             return Conflict(new { status = statusStr });
+        }
+
+        // Cegah pengajuan ganda untuk pesanan yang sama
+        var existingReturn = await _context.OrderReturns
+            .AsNoTracking()
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(r => r.OrderId == order.Id);
+        if (existingReturn != null)
+        {
+            return Conflict(new
+            {
+                error = "already_requested",
+                ticket = existingReturn.Ticket,
+                returnStatus = existingReturn.Status,
+                createdAt = existingReturn.CreatedAt
+            });
         }
 
         ReturnReason returnReason = reason.ToLower() switch
@@ -80,5 +102,42 @@ public class ReturnsController : ControllerBase
             order.Total);
 
         return Ok(new { ticket });
+    }
+
+    [HttpGet("status")]
+    public async Task<IActionResult> GetReturnStatus([FromQuery] string orderId, [FromQuery] string email)
+    {
+        if (string.IsNullOrWhiteSpace(orderId) || string.IsNullOrWhiteSpace(email))
+        {
+            return BadRequest(new { message = "Nomor pesanan dan email wajib diisi." });
+        }
+
+        var order = await _orderRepository.FindByIdAndEmailAsync(orderId.Trim(), email.Trim());
+        if (order == null)
+        {
+            return NotFound(new { message = "Pesanan tidak ditemukan untuk email tersebut." });
+        }
+
+        var existingReturn = await _context.OrderReturns
+            .AsNoTracking()
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(r => r.OrderId == order.Id);
+
+        if (existingReturn == null)
+        {
+            return NotFound(new { message = $"Belum ada pengajuan pengembalian untuk pesanan {order.Id}." });
+        }
+
+        return Ok(new
+        {
+            ticket = existingReturn.Ticket,
+            orderId = existingReturn.OrderId,
+            email = existingReturn.Email,
+            reason = existingReturn.Reason.ToString(),
+            note = existingReturn.Note,
+            status = existingReturn.Status,
+            createdAt = existingReturn.CreatedAt,
+            updatedAt = existingReturn.UpdatedAt
+        });
     }
 }

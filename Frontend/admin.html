@@ -634,18 +634,24 @@
       background: var(--orange-50);
       color: var(--ink-2);
       font-weight: 700;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      padding: 13px 16px;
+      padding: 11px 10px;
       border-bottom: 1px solid var(--orange-200);
       white-space: nowrap;
     }
     table.data-table td {
-      padding: 14px 16px;
+      padding: 11px 10px;
       border-bottom: 1px solid var(--line);
       vertical-align: middle;
       color: var(--ink-2);
+      font-size: 0.82rem;
+    }
+    table.data-table .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      white-space: nowrap;
     }
     table.data-table tbody tr:last-child td {
       border-bottom: none;
@@ -677,21 +683,22 @@
     .stock-badge {
       display: inline-flex;
       align-items: center;
-      padding: 4px 10px;
+      padding: 3px 8px;
       border-radius: 999px;
       font-weight: 700;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
+      white-space: nowrap;
     }
     .stock-low { background: #FEE2E2; color: #B91C1C; }
     .stock-safe { background: #DCFCE7; color: #166534; }
 
     /* FORM ELEMENTS */
     .input-num {
-      width: 80px;
-      padding: 7px 10px;
+      width: 60px;
+      padding: 5px 7px;
       border: 1.5px solid var(--line-strong);
-      border-radius: 10px;
-      font-size: 0.85rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
       font-family: inherit;
       background: var(--page);
       color: var(--ink);
@@ -1217,17 +1224,16 @@
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Nama Produk</th>
-                <th>Kategori</th>
-                <th>Harga Satuan</th>
+                <th>Produk</th>
+                <th>Harga</th>
                 <th>Stok Saat Ini</th>
-                <th>Status Stok</th>
+                <th>Status</th>
                 <th>Tambah Stok</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="inventory-tbody">
-              <tr><td colspan="8" style="text-align:center;">Memuat inventaris produk...</td></tr>
+              <tr><td colspan="7" style="text-align:center;">Memuat inventaris produk...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1283,19 +1289,16 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>No. Pesanan</th>
-                <th>Penerima &amp; Kontak</th>
-                <th>Alamat Kirim</th>
+                <th>Pesanan &amp; Total</th>
+                <th>Penerima &amp; Alamat</th>
                 <th>Barang Dipesan</th>
-                <th>Pembayaran</th>
-                <th>Total</th>
                 <th>Status</th>
                 <th>No. Resi</th>
                 <th>Aksi Status</th>
               </tr>
             </thead>
             <tbody id="orders-tbody">
-              <tr><td colspan="9" style="text-align:center;">Memuat daftar pesanan...</td></tr>
+              <tr><td colspan="6" style="text-align:center;">Memuat daftar pesanan...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1560,6 +1563,23 @@
     </div>
   </div>
 
+  <!-- MODAL DETAIL PESANAN -->
+  <div id="order-detail-modal" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="order-detail-title" onclick="if(event.target===this) closeOrderDetailModal()">
+    <div class="modal-card" style="max-width: 640px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="order-detail-title" style="font-family:'Fredoka',cursive; font-size:1.25rem;">Detail Pesanan</h3>
+          <div id="order-detail-sub" style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;"></div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeOrderDetailModal()">✕</button>
+      </div>
+      <div id="order-detail-body"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="closeOrderDetailModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast-msg" style="display: none;"></div>
 
   <script>
@@ -1692,8 +1712,8 @@
 
     // CEK SESI LOGIN ADMIN
     function checkAuth() {
-      const token = sessionStorage.getItem('meow_admin_token');
-      const user = sessionStorage.getItem('meow_admin_user');
+      const token = localStorage.getItem('meow_admin_token') || sessionStorage.getItem('meow_admin_token');
+      const user = localStorage.getItem('meow_admin_user') || sessionStorage.getItem('meow_admin_user');
 
       if (!token) {
         document.getElementById('admin-login-screen').style.display = 'flex';
@@ -1736,8 +1756,8 @@
           throw new Error(data.message || 'Username atau password salah.');
         }
 
-        sessionStorage.setItem('meow_admin_token', data.token);
-        sessionStorage.setItem('meow_admin_user', JSON.stringify({ username: data.username, fullName: data.fullName }));
+        localStorage.setItem('meow_admin_token', data.token);
+        localStorage.setItem('meow_admin_user', JSON.stringify({ username: data.username, fullName: data.fullName }));
 
         checkAuth();
         loadSummary();
@@ -1751,6 +1771,8 @@
     }
 
     function handleLogout() {
+      localStorage.removeItem('meow_admin_token');
+      localStorage.removeItem('meow_admin_user');
       sessionStorage.removeItem('meow_admin_token');
       sessionStorage.removeItem('meow_admin_user');
       window.location.reload();
@@ -1909,7 +1931,7 @@
 
       const tbody = document.getElementById('inventory-tbody');
       if (filteredProducts.length === 0) {
-        tbody.innerHTML = renderEmptyFilterRow(8, 'inventory', 'produk', isFiltered);
+        tbody.innerHTML = renderEmptyFilterRow(7, 'inventory', 'produk', isFiltered);
         return;
       }
 
@@ -1921,10 +1943,9 @@
             <td><code>${safeId}</code></td>
             <td>
               <strong>${escapeHtml(p.name)}</strong>
-              <div style="font-size:0.75rem; color:var(--text-muted); text-transform:capitalize;">🐾 ${escapeHtml(p.pet || 'kucing')}</div>
+              <div style="font-size:0.74rem; color:var(--text-muted); text-transform:capitalize;">🐾 ${escapeHtml(p.pet || 'kucing')} · ${escapeHtml(p.category)}</div>
             </td>
-            <td><span style="text-transform:capitalize;">${escapeHtml(p.category)}</span></td>
-            <td>${formatRupiah(p.price)}</td>
+            <td style="white-space:nowrap;">${formatRupiah(p.price)}</td>
             <td>
               <div style="display:flex; gap:4px; align-items:center;">
                 <input type="number" id="stock-${safeId}" class="input-num" value="${p.stock}" min="0" title="Set stok akhir">
@@ -1933,7 +1954,7 @@
             </td>
             <td>
               <span class="stock-badge ${isLow ? 'stock-low' : 'stock-safe'}">
-                ${isLow ? '⚠️ Stok Kritis (' + p.stock + ')' : '✓ Aman (' + p.stock + ')'}
+                ${isLow ? '⚠️ Kritis (' + p.stock + ')' : '✓ Aman (' + p.stock + ')'}
               </span>
             </td>
             <td>
@@ -1943,7 +1964,7 @@
               </div>
             </td>
             <td>
-              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <div style="display:flex; gap:4px; flex-wrap:nowrap;">
                 <button class="btn btn-outline btn-sm" onclick="openProductModal('${safeId}')">Edit</button>
                 <button class="btn btn-danger btn-sm" onclick="deleteProduct('${safeId}')">Hapus</button>
               </div>
@@ -2057,7 +2078,7 @@
 
       const tbody = document.getElementById('orders-tbody');
       if (filteredOrders.length === 0) {
-        tbody.innerHTML = renderEmptyFilterRow(9, 'orders', 'pesanan', isFiltered);
+        tbody.innerHTML = renderEmptyFilterRow(6, 'orders', 'pesanan', isFiltered);
         return;
       }
 
@@ -2078,31 +2099,32 @@
         const isFinal = o.status === 'sampai';
         return `
           <tr>
-            <td><strong>${safeId}</strong></td>
             <td>
-              <strong>${escapeHtml(o.customerName || '-')}</strong><br>
-              <span style="font-size:0.75rem; color:#6B7280;">📞 ${escapeHtml(o.phone || '-')}</span><br>
-              <span style="font-size:0.75rem; color:#6B7280;">✉️ ${escapeHtml(o.email || '-')}</span>
+              <strong>${safeId}</strong><br>
+              <strong style="color:var(--orange-700);">${formatRupiah(o.total)}</strong><br>
+              <span style="font-size:0.74rem; color:#4338CA; font-weight:700;">${escapeHtml(o.paymentMethod || 'QRIS')}</span>
+              <span style="font-size:0.74rem; color:#6B7280;"> · 🚚 ${escapeHtml(o.courier)}</span>
             </td>
-            <td style="max-width:200px; font-size:0.8rem;">
-              ${escapeHtml(o.address)}
-              ${o.notes ? `<br><em style="color:#F97316;">Catatan: ${escapeHtml(o.notes)}</em>` : ''}
+            <td style="max-width:210px;">
+              <strong>${escapeHtml(o.customerName || '-')}</strong>
+              <span style="font-size:0.74rem; color:#6B7280;"> (${escapeHtml(o.phone || '-')})</span><br>
+              <span style="font-size:0.74rem; color:#6B7280;">✉️ ${escapeHtml(o.email || '-')}</span><br>
+              <span style="font-size:0.76rem;">📍 ${escapeHtml(o.address)}</span>
+              ${o.notes ? `<br><em style="font-size:0.74rem; color:#F97316;">Catatan: ${escapeHtml(o.notes)}</em>` : ''}
             </td>
-            <td style="font-size:0.8rem;">${itemsSummary}</td>
-            <td style="font-size:0.8rem;">
-              <span style="font-weight:700; color:#4338CA;">${escapeHtml(o.paymentMethod || 'QRIS')}</span><br>
-              <span style="color:#6B7280;">🚚 ${escapeHtml(o.courier)}</span>
-            </td>
-            <td><strong>${formatRupiah(o.total)}</strong></td>
+            <td style="font-size:0.78rem; max-width:200px;">${itemsSummary}</td>
             <td><span class="status-badge status-${escapeHtml(o.status)}">${escapeHtml(o.status)}</span></td>
             <td>
-              <input type="text" id="resi-${safeId}" value="${escapeHtml(o.resi || '')}" placeholder="No. Resi" ${isFinal ? 'readonly style="width:110px; padding:4px 6px; font-size:0.8rem; border:1px solid var(--border); border-radius:4px; background:#F3F4F6; color:#6B7280;"' : 'style="width:110px; padding:4px 6px; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"'}>
+              <input type="text" id="resi-${safeId}" value="${escapeHtml(o.resi || '')}" placeholder="No. Resi" ${isFinal ? 'readonly style="width:96px; padding:5px 7px; font-size:0.78rem; border:1px solid var(--border); border-radius:6px; background:#F3F4F6; color:#6B7280;"' : 'style="width:96px; padding:5px 7px; font-size:0.78rem; border:1px solid var(--border); border-radius:6px;"'}>
             </td>
             <td>
-              ${step
-                ? `<button class="btn ${step.cls} btn-sm" onclick="saveOrderStatus('${safeId}', '${step.next}')">${step.label}</button>`
-                : `<span style="font-size:0.78rem; font-weight:700; color:#059669;">✓ Selesai</span>`
-              }
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:nowrap;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="openOrderDetailModal('${safeId}')">Detail</button>
+                ${step
+                  ? `<button class="btn ${step.cls} btn-sm" onclick="saveOrderStatus('${safeId}', '${step.next}')">${step.label}</button>`
+                  : `<span style="font-size:0.78rem; font-weight:700; color:#059669; white-space:nowrap;">✓ Selesai</span>`
+                }
+              </div>
             </td>
           </tr>
         `;
@@ -2128,6 +2150,97 @@
       } catch (err) {
         showToast('Gagal memuat pesanan: ' + err.message);
       }
+    }
+
+    function openOrderDetailModal(orderId) {
+      const order = adminData.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      document.getElementById('order-detail-title').textContent = `Detail Pesanan ${order.id}`;
+      const dt = new Date(order.createdAt || Date.now()).toLocaleString('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+      document.getElementById('order-detail-sub').textContent = `Dibuat pada ${dt}`;
+
+      const items = order.items || [];
+      const totalQty = items.reduce((sum, item) => sum + (item.qty || 0), 0);
+
+      const itemsHtml = items.length
+        ? items.map(item => {
+            const p = item.product || {};
+            const name = escapeHtml(p.name || item.productId);
+            const img = escapeHtml(p.image || 'assets/images/products/p01.jpg');
+            const unitPrice = p.price ?? 0;
+            const lineTotal = unitPrice * (item.qty || 0);
+            const petCat = [p.pet, p.category].filter(Boolean).map(v => escapeHtml(v)).join(' · ');
+            return `
+              <div style="display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--border); border-radius:12px; background:#FFF;">
+                <img src="${img}" alt="${name}" onerror="this.src='assets/images/products/p01.jpg'" style="width:56px; height:56px; object-fit:cover; border-radius:10px; border:1px solid var(--border); flex-shrink:0; background:#FDFBF7;">
+                <div style="flex:1; min-width:0;">
+                  <div style="font-weight:700; font-size:0.9rem; color:var(--text-main);">${name}</div>
+                  ${petCat ? `<div style="font-size:0.74rem; color:var(--text-muted); text-transform:capitalize;">🐾 ${petCat}</div>` : ''}
+                  <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+                    Jumlah: <strong style="color:var(--text-main);">${item.qty}×</strong> · Harga satuan: ${formatRupiah(unitPrice)}
+                  </div>
+                </div>
+                <div style="text-align:right; font-weight:700; font-size:0.92rem; color:var(--orange-700); white-space:nowrap;">
+                  ${formatRupiah(lineTotal)}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<p style="color:var(--text-muted); font-size:0.85rem;">Tidak ada item pada pesanan ini.</p>';
+
+      document.getElementById('order-detail-body').innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; background:#FDFBF7; border:1px solid var(--border); border-radius:12px; padding:12px; font-size:0.84rem;">
+          <div>
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Penerima</div>
+            <strong>${escapeHtml(order.customerName || '-')}</strong>
+            <div style="color:var(--text-muted);">📞 ${escapeHtml(order.phone || '-')}</div>
+            <div style="color:var(--text-muted);">✉️ ${escapeHtml(order.email || '-')}</div>
+          </div>
+          <div>
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Pengiriman &amp; Status</div>
+            <div style="margin:2px 0 4px;"><span class="status-badge status-${escapeHtml(order.status)}">${escapeHtml(order.status)}</span></div>
+            <div>🚚 ${escapeHtml(order.courier || '-')}</div>
+            <div>📦 Resi: <strong>${escapeHtml(order.resi || 'Belum ada')}</strong></div>
+          </div>
+          <div style="grid-column:1/-1; border-top:1px dashed var(--border); padding-top:8px;">
+            <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Alamat Kirim</div>
+            <div>📍 ${escapeHtml(order.address || '-')}</div>
+            ${order.notes ? `<div style="margin-top:4px; color:#F97316;"><em>Catatan: ${escapeHtml(order.notes)}</em></div>` : ''}
+          </div>
+        </div>
+
+        <div style="font-size:0.82rem; font-weight:700; margin-bottom:8px; color:var(--text-main);">
+          Daftar Barang Dipesan (${totalQty} item)
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; margin-bottom:14px;">
+          ${itemsHtml}
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:10px; font-size:0.86rem; display:flex; flex-direction:column; gap:4px;">
+          <div style="display:flex; justify-content:space-between; color:var(--text-muted);">
+            <span>Subtotal (${order.paymentMethod || 'QRIS'})</span>
+            <span>${formatRupiah(order.subtotal ?? 0)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; color:var(--text-muted);">
+            <span>Ongkos Kirim</span>
+            <span>${(order.shippingFee ?? 0) === 0 ? 'GRATIS (Rp0)' : formatRupiah(order.shippingFee)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1rem; color:var(--text-main); margin-top:4px;">
+            <span>Total Pembayaran</span>
+            <span style="color:var(--orange-700);">${formatRupiah(order.total ?? 0)}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('order-detail-modal').style.display = 'flex';
+    }
+
+    function closeOrderDetailModal() {
+      document.getElementById('order-detail-modal').style.display = 'none';
     }
 
     async function saveOrderStatus(id, nextStatus) {

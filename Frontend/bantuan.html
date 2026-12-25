@@ -547,6 +547,34 @@
 
             <div class="form-alert" data-return-alert role="alert" hidden></div>
           </div>
+
+          <div class="help-card" id="cek-retur-card" style="margin-top: 20px;" data-reveal="up">
+            <h3 class="help-card-title">Cek progres pengembalian</h3>
+            <p class="field-hint" style="margin-bottom: 16px;">Sudah mengajukan pengembalian? Masukkan nomor pesanan dan email untuk memantau status tiket returmu.</p>
+            <form class="form-grid" id="check-return-form" onsubmit="checkReturnProgress(event)">
+              <div class="field">
+                <label for="ret-check-order">Nomor pesanan</label>
+                <div class="input-wrap">
+                  <svg class="icon"><use href="#i-receipt" /></svg>
+                  <input id="ret-check-order" type="text" placeholder="MP-261225929" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                </div>
+              </div>
+              <div class="field">
+                <label for="ret-check-email">Email saat checkout</label>
+                <div class="input-wrap">
+                  <svg class="icon"><use href="#i-mail" /></svg>
+                  <input id="ret-check-email" type="email" placeholder="email@kamu.com" required autocomplete="email">
+                </div>
+              </div>
+              <div class="field--full form-actions">
+                <button class="btn btn-primary" type="submit" id="ret-check-btn">
+                  <span>Cek progres</span> <svg class="icon icon-arrow"><use href="#i-arrow-right" /></svg>
+                </button>
+              </div>
+            </form>
+            <div id="ret-check-alert" class="form-alert" role="alert" style="display:none; margin-top:12px;"></div>
+            <div id="ret-check-result" class="track-result" style="display:none; margin-top:16px;" aria-live="polite"></div>
+          </div>
         </section>
 
 
@@ -1706,6 +1734,104 @@
         }
       }
     } catch {}
+
+    // Cek progres pengembalian (retur) dari database
+    async function checkReturnProgress(e) {
+      e.preventDefault();
+      const orderId = document.getElementById('ret-check-order').value.trim().toUpperCase();
+      const email = document.getElementById('ret-check-email').value.trim();
+      const alertBox = document.getElementById('ret-check-alert');
+      const resultBox = document.getElementById('ret-check-result');
+      const btn = document.getElementById('ret-check-btn');
+
+      alertBox.style.display = 'none';
+      resultBox.style.display = 'none';
+      btn.disabled = true;
+      btn.innerHTML = '<span>Mengecek…</span>';
+
+      try {
+        const res = await fetch(`http://localhost:5050/api/returns/status?orderId=${encodeURIComponent(orderId)}&email=${encodeURIComponent(email)}`);
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(data?.message || 'Data pengajuan pengembalian tidak ditemukan.');
+        }
+
+        const status = data.status || 'Diajukan';
+        const isRejected = status.toLowerCase() === 'ditolak';
+        const steps = isRejected
+          ? ['Diajukan', 'Diproses', 'Ditolak']
+          : ['Diajukan', 'Diproses', 'Disetujui', 'Selesai'];
+
+        let activeIdx = steps.findIndex(s => s.toLowerCase() === status.toLowerCase());
+        if (activeIdx === -1) activeIdx = 0;
+
+        const stepsHtml = steps.map((label, i) => {
+          const state = i < activeIdx || status.toLowerCase() === 'selesai'
+            ? 'is-done'
+            : i === activeIdx
+              ? 'is-current'
+              : 'is-pending';
+          return `
+            <li class="track-step ${state}">
+              <span class="track-dot"><svg class="icon"><use href="#i-check"/></svg></span>
+              <p class="track-step-label">${label}</p>
+              <p class="track-step-time">${i <= activeIdx ? 'Tercatat' : 'Menunggu'}</p>
+            </li>`;
+        }).join('');
+
+        const reasonMap = {
+          TidakDoyan: 'Hewan nggak doyan (Garansi Lahap)',
+          Rusak: 'Produk rusak / cacat',
+          SalahKirim: 'Salah kirim',
+          Lainnya: 'Alasan lain'
+        };
+        const createdText = new Date(data.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+        const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        resultBox.innerHTML = `
+          <div class="track-head">
+            <div>
+              <p class="track-label">Nomor tiket pengembalian</p>
+              <p class="track-id">${esc(data.ticket)}</p>
+            </div>
+            <span class="status-pill">${esc(status)}</span>
+          </div>
+          <ol class="track-steps is-ready" style="--p:${(activeIdx / Math.max(1, steps.length - 1)).toFixed(3)}">${stepsHtml}</ol>
+          <dl class="track-meta">
+            <div><dt>No. Pesanan</dt><dd>${esc(data.orderId)}</dd></div>
+            <div><dt>Alasan</dt><dd>${esc(reasonMap[data.reason] || data.reason)}</dd></div>
+            <div><dt>Tanggal Ajuan</dt><dd>${esc(createdText)}</dd></div>
+            <div><dt>Catatan</dt><dd>${esc(data.note || '-')}</dd></div>
+          </dl>
+        `;
+        resultBox.style.display = 'block';
+      } catch (err) {
+        alertBox.className = 'form-alert form-alert--error';
+        alertBox.innerHTML = `<p>${err.message}</p>`;
+        alertBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Cek progres</span> <svg class="icon icon-arrow"><use href="#i-arrow-right" /></svg>';
+      }
+    }
+
+    // Otomatis isi, jalankan cek progres, dan scroll ke panel bawah saat pengajuan sudah ada
+    window.addEventListener('meow:check-return-progress', async (e) => {
+      const { orderId, email } = e.detail || {};
+      const orderEl = document.getElementById('ret-check-order');
+      const emailEl = document.getElementById('ret-check-email');
+      const cardEl = document.getElementById('cek-retur-card');
+      const formEl = document.getElementById('check-return-form');
+
+      if (orderId && orderEl) orderEl.value = orderId;
+      if (email && emailEl) emailEl.value = email;
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (formEl && orderId && email) {
+        await checkReturnProgress(new Event('submit', { cancelable: true }));
+      }
+    });
   </script>
 
 </body>

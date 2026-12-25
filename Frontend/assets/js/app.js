@@ -1760,7 +1760,14 @@
       });
       if (!result.ok) {
         const id = escapeHtml(orderId);
-        if (result.error === "not_delivered") {
+        if (result.error === "already_requested") {
+          this.showAlert(`Pesanan <strong>${id}</strong> sudah dalam proses pengajuan pengembalian
+          (Tiket: <strong>${escapeHtml(result.ticket)}</strong> \xB7 Status: <strong>${escapeHtml(result.returnStatus)}</strong>).
+          Mengalihkan ke panel <strong>Cek progres pengembalian</strong> di bawah\u2026`);
+          window.dispatchEvent(new CustomEvent("meow:check-return-progress", {
+            detail: { orderId, email }
+          }));
+        } else if (result.error === "not_delivered") {
           const label = Order.STEPS.find((step) => step.status === result.status)?.label.toLowerCase() ?? result.status;
           this.showAlert(`Pesanan <strong>${id}</strong> masih <strong>${label}</strong>.
           Pengembalian bisa diajukan setelah pesanan sampai.`);
@@ -2836,8 +2843,16 @@
         return { ok: true, ticket: result.ticket };
       } catch (error) {
         if (error instanceof HttpError && error.status === 409) {
-          const status = error.body?.status;
-          if (status) return { ok: false, error: "not_delivered", status };
+          const body = error.body;
+          if (body?.error === "already_requested") {
+            return {
+              ok: false,
+              error: "already_requested",
+              ticket: body.ticket ?? "-",
+              returnStatus: body.returnStatus ?? "Diajukan"
+            };
+          }
+          if (body?.status) return { ok: false, error: "not_delivered", status: body.status };
         }
         if (this.fallback) {
           const mockRes = await this.fallback.requestReturn(request);

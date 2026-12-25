@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj": {}
+    "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj": {}
   },
   "projects": {
-    "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj": {
+    "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj",
+        "projectUniqueName": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj",
         "projectName": "MeowPlace.Api",
-        "projectPath": "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api\\MeowPlace.Api.csproj",
-        "packagesPath": "C:\\Users\\User\\.nuget\\packages\\",
-        "outputPath": "C:\\codingna\\Tugas besar pbo\\TubesPBOSmt3\\Backend\\MeowPlace.Api\\obj\\",
+        "projectPath": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/MeowPlace.Api.csproj",
+        "packagesPath": "/Users/rikorizky/.nuget/packages/",
+        "outputPath": "/Users/rikorizky/TubesPBOSmt3/Backend/MeowPlace.Api/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\User\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "/Users/rikorizky/.nuget/NuGet/NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -80,7 +80,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.405/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.401/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

@@ -52,8 +52,16 @@ export class ApiOrderService implements IOrderService {
       return { ok: true, ticket: result.ticket };
     } catch (error) {
       if (error instanceof HttpError && error.status === 409) {
-        const status = (error.body as { status?: OrderStatus } | null)?.status;
-        if (status) return { ok: false, error: 'not_delivered', status };
+        const body = error.body as { error?: string; ticket?: string; returnStatus?: string; status?: OrderStatus } | null;
+        if (body?.error === 'already_requested') {
+          return {
+            ok: false,
+            error: 'already_requested',
+            ticket: body.ticket ?? '-',
+            returnStatus: body.returnStatus ?? 'Diajukan',
+          };
+        }
+        if (body?.status) return { ok: false, error: 'not_delivered', status: body.status };
       }
       if (this.fallback) {
         const mockRes = await this.fallback.requestReturn(request);
