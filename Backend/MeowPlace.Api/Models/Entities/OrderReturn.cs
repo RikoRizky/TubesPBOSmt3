@@ -12,4 +12,5 @@ public class OrderReturn : BaseEntity
     public string Note { get; set; } = string.Empty;
     public string? PhotoPath { get; set; }
     public string Status { get; set; } = "Diajukan";
+    public string? RefundAccount { get; set; }
 }

@@ -274,6 +274,9 @@ namespace MeowPlace.Api.Migrations
                     b.Property<int>("Reason")
                         .HasColumnType("int");
 
+                    b.Property<string>("RefundAccount")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("longtext");

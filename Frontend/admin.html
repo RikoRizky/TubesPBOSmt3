@@ -653,6 +653,24 @@
       font-size: 0.75rem;
       white-space: nowrap;
     }
+    .table-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      font-size: 0.82rem;
+      color: var(--ink-3, #6B7280);
+      flex-wrap: wrap;
+    }
+    .table-pagination-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     table.data-table tbody tr:last-child td {
       border-bottom: none;
     }
@@ -1024,6 +1042,10 @@
         <button class="tab-btn" data-tab="orders">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
           <span>Manajemen Pesanan</span>
+        </button>
+        <button class="tab-btn" data-tab="returns">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          <span>Pengajuan Retur</span>
         </button>
         <button class="tab-btn" data-tab="reviews">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1458,29 +1480,58 @@
           </table>
         </div>
       </div>
+    </section>
 
+    <!-- TAB 6: PENGAJUAN RETUR -->
+    <section id="tab-returns" class="tab-content" style="display: none;">
       <div class="content-card">
         <div class="card-header">
           <div>
             <h2 class="card-title">Daftar Pengajuan Retur Pelanggan</h2>
-            <p style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">Tiket pengembalian barang yang diajukan pelanggan dari Pusat Bantuan.</p>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">Kelola tiket pengembalian barang dari pelanggan secara step-by-step (Diajukan → Diproses → Disetujui/Ditolak → Selesai).</p>
           </div>
+          <button class="btn btn-outline btn-sm" onclick="loadReturns()">Refresh Retur</button>
+        </div>
+        <div class="filter-toolbar" aria-label="Pencarian dan filter pengajuan retur">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="text" id="returns-search" class="search-input" placeholder="Cari tiket, nomor pesanan, email, alasan, atau catatan..." autocomplete="off">
+            <button type="button" class="search-clear" data-clear-for="returns-search" aria-label="Hapus pencarian">×</button>
+          </div>
+          <div class="filter-group">
+            <select id="returns-status-filter" class="filter-select" aria-label="Filter status retur">
+              <option value="all">Semua Status</option>
+              <option value="Diajukan">Diajukan</option>
+              <option value="Diproses">Diproses</option>
+              <option value="Disetujui">Disetujui</option>
+              <option value="Ditolak">Ditolak</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+            <select id="returns-sort" class="filter-select" aria-label="Urutkan pengajuan retur">
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+            </select>
+            <button type="button" id="returns-reset-btn" class="btn btn-outline btn-reset-filter" onclick="resetTabFilters('returns')" disabled>Reset</button>
+          </div>
+        </div>
+        <div class="filter-meta">
+          <span id="returns-filter-count">Menampilkan 0 pengajuan retur</span>
         </div>
         <div class="table-responsive">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Tiket</th>
-                <th>No. Pesanan</th>
-                <th>Email</th>
-                <th>Alasan</th>
-                <th>Catatan</th>
-                <th>Tanggal</th>
-                <th>Status Retur</th>
+                <th>Tiket &amp; Tanggal</th>
+                <th>Pesanan &amp; Email</th>
+                <th>Alasan &amp; Catatan</th>
+                <th>Status</th>
+                <th>Aksi Status</th>
               </tr>
             </thead>
             <tbody id="returns-tbody">
-              <tr><td colspan="7" style="text-align:center;">Memuat data retur...</td></tr>
+              <tr><td colspan="5" style="text-align:center;">Memuat data retur...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1669,6 +1720,10 @@
       reports: {
         controls: { 'reports-search': '', 'reports-category-filter': 'all' },
         render: renderOperationalLogs
+      },
+      returns: {
+        controls: { 'returns-search': '', 'returns-status-filter': 'all', 'returns-sort': 'newest' },
+        render: renderReturns
       }
     };
 
@@ -1681,9 +1736,77 @@
       });
     }
 
+    const TABLE_PAGE_SIZE = 10;
+    const tableVisibleLimit = {
+      inventory: TABLE_PAGE_SIZE,
+      orders: TABLE_PAGE_SIZE,
+      reviews: TABLE_PAGE_SIZE,
+      reports: TABLE_PAGE_SIZE,
+      returns: TABLE_PAGE_SIZE
+    };
+
+    function paginateRows(key, rows, tbodyId, renderFn) {
+      const total = rows.length;
+      const limit = tableVisibleLimit[key] || TABLE_PAGE_SIZE;
+      const visible = rows.slice(0, limit);
+
+      const tbody = document.getElementById(tbodyId);
+      const wrap = tbody?.closest('.table-responsive');
+      if (wrap) {
+        let bar = document.getElementById(`pagination-${key}`);
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = `pagination-${key}`;
+          bar.className = 'table-pagination';
+          wrap.insertAdjacentElement('afterend', bar);
+        }
+
+        if (total <= TABLE_PAGE_SIZE) {
+          bar.style.display = 'none';
+          bar.innerHTML = '';
+        } else {
+          const shown = visible.length;
+          const remaining = total - shown;
+          const nextBatch = Math.min(TABLE_PAGE_SIZE, remaining);
+          bar.style.display = 'flex';
+          bar.innerHTML = `
+            <span>Menampilkan <strong>${shown}</strong> dari <strong>${total}</strong> data</span>
+            <div class="table-pagination-actions">
+              ${remaining > 0 ? `<button type="button" class="btn btn-outline btn-sm" onclick="expandTableRows('${key}', ${nextBatch})">Selengkapnya (+${nextBatch})</button>` : ''}
+              ${remaining > TABLE_PAGE_SIZE ? `<button type="button" class="btn btn-outline btn-sm" onclick="expandTableRows('${key}', ${remaining})">Tampilkan Semua (${total})</button>` : ''}
+              ${shown > TABLE_PAGE_SIZE ? `<button type="button" class="btn btn-outline btn-sm" onclick="collapseTableRows('${key}')">Ringkas (10)</button>` : ''}
+            </div>
+          `;
+        }
+      }
+
+      return visible;
+    }
+
+    const tableRenderMap = {
+      inventory: () => renderInventory(),
+      orders: () => renderOrders(),
+      reviews: () => renderReviews(),
+      reports: () => renderOperationalLogs(),
+      returns: () => renderReturns()
+    };
+
+    function expandTableRows(key, delta) {
+      tableVisibleLimit[key] = (tableVisibleLimit[key] || TABLE_PAGE_SIZE) + delta;
+      tableRenderMap[key]?.();
+    }
+
+    function collapseTableRows(key) {
+      tableVisibleLimit[key] = TABLE_PAGE_SIZE;
+      tableRenderMap[key]?.();
+    }
+
     function resetTabFilters(tab) {
       const config = TAB_FILTER_DEFAULTS[tab];
       if (!config) return;
+      if (tab in tableVisibleLimit) {
+        tableVisibleLimit[tab] = TABLE_PAGE_SIZE;
+      }
       Object.entries(config.controls).forEach(([id, defVal]) => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -1797,8 +1920,9 @@
       summary: ['Laporan & Ringkasan', 'Pantau omzet, pesanan masuk, stok barang, dan kepuasan pelanggan MeowPlace.'],
       inventory: ['Kelola Stok Barang', 'Tambah, ubah, hapus produk dan atur jumlah stok inventaris toko secara langsung.'],
       orders: ['Manajemen Pesanan', 'Pantau transaksi pembeli, alamat pengiriman, resi, dan perbarui status pesanan.'],
+      returns: ['Pengajuan Retur', 'Tinjau dan proses tiket pengembalian barang pelanggan secara step-by-step.'],
       reviews: ['Rating & Review Pelanggan', 'Lihat ulasan kualitas produk dan pelayanan dari pelanggan MeowPlace.'],
-      reports: ['Laporan Operasional', 'Rekap status pesanan, total unit stok, log aktivitas, dan pengajuan retur.'],
+      reports: ['Laporan Operasional', 'Rekap status pesanan, total unit stok, dan log aktivitas operasional sistem.'],
     };
 
     // TAB SWITCHING
@@ -1822,6 +1946,7 @@
         if (tab === 'summary') loadSummary();
         if (tab === 'inventory') loadInventory();
         if (tab === 'orders') loadOrders();
+        if (tab === 'returns') loadReturns();
         if (tab === 'reviews') loadReviews();
         if (tab === 'reports') loadOperationalReports();
       });
@@ -1931,11 +2056,13 @@
 
       const tbody = document.getElementById('inventory-tbody');
       if (filteredProducts.length === 0) {
+        paginateRows('inventory', [], 'inventory-tbody');
         tbody.innerHTML = renderEmptyFilterRow(7, 'inventory', 'produk', isFiltered);
         return;
       }
 
-      tbody.innerHTML = filteredProducts.map(p => {
+      const visibleProducts = paginateRows('inventory', filteredProducts, 'inventory-tbody');
+      tbody.innerHTML = visibleProducts.map(p => {
         const isLow = p.stock <= 10;
         const safeId = escapeHtml(p.id);
         return `
@@ -2078,6 +2205,7 @@
 
       const tbody = document.getElementById('orders-tbody');
       if (filteredOrders.length === 0) {
+        paginateRows('orders', [], 'orders-tbody');
         tbody.innerHTML = renderEmptyFilterRow(6, 'orders', 'pesanan', isFiltered);
         return;
       }
@@ -2090,7 +2218,8 @@
         sampai: null
       };
 
-      tbody.innerHTML = filteredOrders.map(o => {
+      const visibleOrders = paginateRows('orders', filteredOrders, 'orders-tbody');
+      tbody.innerHTML = visibleOrders.map(o => {
         const safeId = escapeHtml(o.id);
         const itemsSummary = (o.items || [])
           .map(i => `${escapeHtml(i.product ? i.product.name : i.productId)} (${i.qty}×)`)
@@ -2304,11 +2433,13 @@
 
       const tbody = document.getElementById('reviews-tbody');
       if (filteredReviews.length === 0) {
+        paginateRows('reviews', [], 'reviews-tbody');
         tbody.innerHTML = renderEmptyFilterRow(6, 'reviews', 'review dari pelanggan', isFiltered);
         return;
       }
 
-      tbody.innerHTML = filteredReviews.map(r => `
+      const visibleReviews = paginateRows('reviews', filteredReviews, 'reviews-tbody');
+      tbody.innerHTML = visibleReviews.map(r => `
         <tr>
           <td style="font-size:0.8rem; color:var(--text-muted);">${new Date(r.createdAt).toLocaleDateString('id-ID')}</td>
           <td><strong>${escapeHtml(r.customerName)}</strong></td>
@@ -2485,11 +2616,13 @@
 
       const tbody = document.getElementById('reports-logs-tbody');
       if (filteredLogs.length === 0) {
+        paginateRows('reports', [], 'reports-logs-tbody');
         tbody.innerHTML = renderEmptyFilterRow(7, 'reports', 'catatan operasional', isFiltered);
         return;
       }
 
-      tbody.innerHTML = filteredLogs.map(l => {
+      const visibleLogs = paginateRows('reports', filteredLogs, 'reports-logs-tbody');
+      tbody.innerHTML = visibleLogs.map(l => {
         const dt = new Date(l.createdAt).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
         const parts = [];
         if (l.quantityDelta !== null && l.quantityDelta !== undefined) {
@@ -2516,37 +2649,97 @@
     }
 
     function renderReturns() {
+      const query = normalizeText(document.getElementById('returns-search')?.value);
+      const statusFilter = document.getElementById('returns-status-filter')?.value || 'all';
+      const sortBy = document.getElementById('returns-sort')?.value || 'newest';
+
+      let filteredReturns = (adminData.returns || []).filter(r => {
+        if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+        return matchesSearchQuery([r.ticket, r.orderId, r.email, r.reason, r.note, r.status], query);
+      });
+
+      if (sortBy === 'oldest') {
+        filteredReturns = [...filteredReturns].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      } else {
+        filteredReturns = [...filteredReturns].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      }
+
+      const isFiltered = updateFilterMeta(
+        'returns',
+        'returns-filter-count',
+        'returns-reset-btn',
+        filteredReturns.length,
+        (adminData.returns || []).length,
+        'pengajuan retur'
+      );
+
       const tbody = document.getElementById('returns-tbody');
-      if (!adminData.returns || adminData.returns.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty-state-cell">Belum ada pengajuan retur dari pelanggan.</td></tr>';
+      if (filteredReturns.length === 0) {
+        paginateRows('returns', [], 'returns-tbody');
+        tbody.innerHTML = renderEmptyFilterRow(5, 'returns', 'pengajuan retur', isFiltered);
         return;
       }
 
-      tbody.innerHTML = adminData.returns.map(r => {
-        const dt = new Date(r.createdAt).toLocaleDateString('id-ID');
+      const RETURN_STATUS_BADGE = {
+        Diajukan: 'status-dibayar',
+        Diproses: 'status-dikemas',
+        Disetujui: 'status-dikirim',
+        Ditolak: 'stock-low',
+        Selesai: 'status-sampai'
+      };
+
+      const visibleReturns = paginateRows('returns', filteredReturns, 'returns-tbody');
+      tbody.innerHTML = visibleReturns.map(r => {
+        const dt = new Date(r.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        const badgeCls = RETURN_STATUS_BADGE[r.status] || 'status-dibuat';
+        let actionHtml = '';
+        if (r.status === 'Diajukan') {
+          actionHtml = `<button class="btn btn-primary btn-sm" onclick="updateReturnStatus(${r.id}, 'Diproses')">Proses Retur →</button>`;
+        } else if (r.status === 'Diproses') {
+          actionHtml = `
+            <div style="display:flex; gap:6px; flex-wrap:nowrap;">
+              <button class="btn btn-primary btn-sm" onclick="updateReturnStatus(${r.id}, 'Disetujui')">Setujui →</button>
+              <button class="btn btn-danger btn-sm" onclick="updateReturnStatus(${r.id}, 'Ditolak')">Tolak</button>
+            </div>`;
+        } else if (r.status === 'Disetujui') {
+          actionHtml = `<button class="btn btn-primary btn-sm" onclick="updateReturnStatus(${r.id}, 'Selesai')">Tandai Selesai ✓</button>`;
+        } else if (r.status === 'Ditolak') {
+          actionHtml = `<span style="font-size:0.78rem; font-weight:700; color:#DC2626; white-space:nowrap;">✕ Ditolak</span>`;
+        } else {
+          actionHtml = `<span style="font-size:0.78rem; font-weight:700; color:#059669; white-space:nowrap;">✓ Selesai</span>`;
+        }
+
         return `
           <tr>
-            <td><strong>${escapeHtml(r.ticket)}</strong></td>
-            <td><strong>${escapeHtml(r.orderId)}</strong></td>
-            <td>${escapeHtml(r.email)}</td>
-            <td>${escapeHtml(r.reason)}</td>
-            <td style="max-width:240px;">${escapeHtml(r.note || '-')}</td>
-            <td style="font-size:0.8rem; color:var(--text-muted);">${dt}</td>
             <td>
-              <div style="display:flex; gap:4px; align-items:center;">
-                <select id="ret-status-${r.id}" class="select-status">
-                  <option value="Diajukan" ${r.status === 'Diajukan' ? 'selected' : ''}>Diajukan</option>
-                  <option value="Diproses" ${r.status === 'Diproses' ? 'selected' : ''}>Diproses</option>
-                  <option value="Disetujui" ${r.status === 'Disetujui' ? 'selected' : ''}>Disetujui</option>
-                  <option value="Ditolak" ${r.status === 'Ditolak' ? 'selected' : ''}>Ditolak</option>
-                  <option value="Selesai" ${r.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
-                </select>
-                <button class="btn btn-primary btn-sm" onclick="updateReturnStatus(${r.id})">Simpan</button>
-              </div>
+              <strong>${escapeHtml(r.ticket)}</strong><br>
+              <span style="font-size:0.74rem; color:var(--text-muted);">${dt}</span>
             </td>
+            <td>
+              <strong>${escapeHtml(r.orderId)}</strong><br>
+              <span style="font-size:0.74rem; color:var(--text-muted);">✉️ ${escapeHtml(r.email)}</span>
+            </td>
+            <td style="max-width:240px;">
+              <strong>${escapeHtml(r.reason)}</strong><br>
+              <span style="font-size:0.76rem; color:var(--text-muted);">${escapeHtml(r.note || '-')}</span>
+              ${r.refundAccount ? `<div style="margin-top:4px; font-size:0.75rem; font-weight:600; color:#047857;">💳 Refund: ${escapeHtml(r.refundAccount)}</div>` : ''}
+            </td>
+            <td><span class="status-badge ${badgeCls}">${escapeHtml(r.status)}</span></td>
+            <td>${actionHtml}</td>
           </tr>
         `;
       }).join('');
+    }
+
+    async function loadReturns() {
+      try {
+        const res = await fetch(`${API_BASE}/admin/returns`);
+        if (!res.ok) throw new Error('Gagal memuat data retur');
+        adminData.returns = await res.json();
+        renderReturns();
+      } catch (err) {
+        showToast('Gagal memuat data retur: ' + err.message);
+      }
     }
 
     async function loadOperationalReports() {
@@ -2567,14 +2760,13 @@
         adminData.returns = data.returns || [];
 
         renderOperationalLogs();
-        renderReturns();
       } catch (err) {
         showToast('Gagal memuat laporan operasional: ' + err.message);
       }
     }
 
-    async function updateReturnStatus(id) {
-      const status = document.getElementById(`ret-status-${id}`)?.value;
+    async function updateReturnStatus(id, nextStatus) {
+      const status = nextStatus || document.getElementById(`ret-status-${id}`)?.value;
       if (!status) return;
 
       try {
@@ -2583,9 +2775,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status })
         });
-        if (!res.ok) throw new Error('Gagal memperbarui status retur.');
-        showToast('Status retur berhasil diperbarui!');
-        loadOperationalReports();
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.message || 'Gagal memperbarui status retur.');
+        showToast(`Status retur berhasil diubah menjadi ${status}!`);
+        await loadReturns();
+        loadSummary();
       } catch (err) {
         showToast('Error: ' + err.message);
       }
@@ -2593,12 +2787,15 @@
 
     // FILTER & SEARCH EVENT WIRING
     function initFilterListeners() {
-      Object.values(TAB_FILTER_DEFAULTS).forEach(({ controls, render }) => {
+      Object.entries(TAB_FILTER_DEFAULTS).forEach(([tab, { controls, render }]) => {
         Object.keys(controls).forEach(id => {
           const el = document.getElementById(id);
           if (!el) return;
           const eventName = el.tagName === 'INPUT' ? 'input' : 'change';
           el.addEventListener(eventName, () => {
+            if (tab in tableVisibleLimit) {
+              tableVisibleLimit[tab] = TABLE_PAGE_SIZE;
+            }
             if (el.classList.contains('search-input')) {
               updateClearButtonVisibility(el);
             }
@@ -2629,6 +2826,7 @@
       if (tab === 'summary') loadSummary();
       if (tab === 'inventory') loadInventory();
       if (tab === 'orders') loadOrders();
+      if (tab === 'returns') loadReturns();
       if (tab === 'reviews') loadReviews();
       if (tab === 'reports') loadOperationalReports();
     }

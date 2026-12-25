@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MeowPlace.Api.Data;
+using MeowPlace.Api.Models.DTOs;
 using MeowPlace.Api.Models.Entities;
 using MeowPlace.Api.Models.Enums;
 using MeowPlace.Api.Repositories;
@@ -136,8 +137,46 @@ public class ReturnsController : ControllerBase
             reason = existingReturn.Reason.ToString(),
             note = existingReturn.Note,
             status = existingReturn.Status,
+            refundAccount = existingReturn.RefundAccount,
             createdAt = existingReturn.CreatedAt,
             updatedAt = existingReturn.UpdatedAt
         });
+    }
+
+    [HttpPost("refund-account")]
+    public async Task<IActionResult> SubmitRefundAccount([FromBody] SubmitRefundAccountDto dto)
+    {
+        var order = await _orderRepository.FindByIdAndEmailAsync(dto.OrderId.Trim(), dto.Email.Trim());
+        if (order == null)
+        {
+            return NotFound(new { message = "Pesanan tidak ditemukan untuk email tersebut." });
+        }
+
+        var ret = await _context.OrderReturns
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(r => r.OrderId == order.Id);
+
+        if (ret == null)
+        {
+            return NotFound(new { message = "Pengajuan retur tidak ditemukan." });
+        }
+
+        if (!ret.Status.Equals("Disetujui", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { message = "Rekening pengembalian dana hanya bisa diisi saat status retur Disetujui." });
+        }
+
+        ret.RefundAccount = $"{dto.BankName.Trim()} · {dto.AccountNumber.Trim()} (a.n. {dto.AccountHolder.Trim()})";
+        ret.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        await _logService.RecordAsync(
+            "RETUR_REKENING",
+            "retur",
+            ret.Ticket,
+            order.CustomerName,
+            $"Pelanggan mengisi rekening refund untuk {ret.Ticket}: {ret.RefundAccount}");
+
+        return Ok(new { refundAccount = ret.RefundAccount });
     }
 }

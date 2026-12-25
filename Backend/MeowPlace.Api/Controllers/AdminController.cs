@@ -177,8 +177,15 @@ public class AdminController : ControllerBase
     [HttpPut("returns/{id:int}/status")]
     public async Task<ActionResult<OrderReturnDto>> UpdateReturnStatus(int id, [FromBody] UpdateReturnStatusDto dto)
     {
-        var updated = await _reportService.UpdateReturnStatusAsync(id, dto.Status);
-        if (updated == null) return NotFound(new { message = $"Tiket retur #{id} tidak ditemukan." });
-        return Ok(updated);
+        try
+        {
+            var updated = await _reportService.UpdateReturnStatusAsync(id, dto.Status);
+            if (updated == null) return NotFound(new { message = $"Tiket retur #{id} tidak ditemukan." });
+            return Ok(updated);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 }

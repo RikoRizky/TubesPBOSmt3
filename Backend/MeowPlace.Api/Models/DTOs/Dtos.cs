@@ -193,7 +193,22 @@ public class OrderReturnDto
     public string Reason { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string? RefundAccount { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+public class SubmitRefundAccountDto
+{
+    [Required]
+    public string OrderId { get; set; } = string.Empty;
+    [Required]
+    public string Email { get; set; } = string.Empty;
+    [Required]
+    public string BankName { get; set; } = string.Empty;
+    [Required]
+    public string AccountNumber { get; set; } = string.Empty;
+    [Required]
+    public string AccountHolder { get; set; } = string.Empty;
 }
 
 public class UpdateReturnStatusDto

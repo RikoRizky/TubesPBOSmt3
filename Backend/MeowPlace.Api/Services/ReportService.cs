@@ -116,6 +116,7 @@ public class ReportService : IReportService
             Reason = r.Reason.ToString(),
             Note = r.Note,
             Status = r.Status,
+            RefundAccount = r.RefundAccount,
             CreatedAt = r.CreatedAt
         });
     }
@@ -125,7 +126,27 @@ public class ReportService : IReportService
         var ret = await _context.OrderReturns.FindAsync(id);
         if (ret == null) return null;
 
-        ret.Status = status.Trim();
+        var nextStatus = status.Trim();
+        var current = ret.Status.Trim();
+
+        if (!nextStatus.Equals(current, StringComparison.OrdinalIgnoreCase))
+        {
+            var isValidTransition = current switch
+            {
+                "Diajukan" => nextStatus == "Diproses",
+                "Diproses" => nextStatus is "Disetujui" or "Ditolak",
+                "Disetujui" => nextStatus == "Selesai",
+                _ => false
+            };
+
+            if (!isValidTransition)
+            {
+                throw new InvalidOperationException(
+                    $"Status retur harus berurutan (step-by-step): dari '{current}' tidak dapat diubah ke '{nextStatus}'.");
+            }
+        }
+
+        ret.Status = nextStatus;
         ret.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
@@ -145,6 +166,7 @@ public class ReportService : IReportService
             Reason = ret.Reason.ToString(),
             Note = ret.Note,
             Status = ret.Status,
+            RefundAccount = ret.RefundAccount,
             CreatedAt = ret.CreatedAt
         };
     }

@@ -10,7 +10,7 @@ import { Component } from './Component';
 export class PrimaryNav extends Component implements IMeasurable {
   private readonly links: HTMLAnchorElement[];
   private readonly indicator: HTMLElement | null;
-  private activeId = 'beranda';
+  private activeId = document.body.dataset.page === 'bantuan' ? 'bantuan' : 'beranda';
 
   constructor(root: HTMLElement) {
     super(root);
@@ -65,9 +65,10 @@ export class PrimaryNav extends Component implements IMeasurable {
     this.indicator.style.setProperty('--o', '1');
   }
 
-  /** "#kategori" -> "kategori"; link ke halaman lain -> null */
+  /** "#kategori" -> "kategori"; "bantuan.html" -> "bantuan"; link lain -> null */
   private static sectionId(link: HTMLAnchorElement): string | null {
     const href = link.getAttribute('href') ?? '';
+    if (href === 'bantuan.html') return 'bantuan';
     return href.startsWith('#') ? href.slice(1) : null;
   }
 }

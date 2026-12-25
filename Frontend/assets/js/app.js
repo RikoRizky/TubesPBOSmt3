@@ -1276,7 +1276,7 @@
   var PrimaryNav = class _PrimaryNav extends Component {
     links;
     indicator;
-    activeId = "beranda";
+    activeId = document.body.dataset.page === "bantuan" ? "bantuan" : "beranda";
     constructor(root) {
       super(root);
       this.links = this.findAll(".navbar-link");
@@ -1322,9 +1322,10 @@
       this.indicator.style.setProperty("--w", `${link.offsetWidth}px`);
       this.indicator.style.setProperty("--o", "1");
     }
-    /** "#kategori" -> "kategori"; link ke halaman lain -> null */
+    /** "#kategori" -> "kategori"; "bantuan.html" -> "bantuan"; link lain -> null */
     static sectionId(link) {
       const href = link.getAttribute("href") ?? "";
+      if (href === "bantuan.html") return "bantuan";
       return href.startsWith("#") ? href.slice(1) : null;
     }
   };
@@ -1678,11 +1679,11 @@
   // src/ui/help/ReturnForm.ts
   var DEMO_EMAIL = "demo@meowplace.id";
   var ReturnForm = class _ReturnForm extends AsyncForm {
-    constructor(root, orders, notifier, alert) {
+    constructor(root, orders, notifier, alert2) {
       super(root);
       this.orders = orders;
       this.notifier = notifier;
-      this.alertElement = alert;
+      this.alertElement = alert2;
       this.orderField = new FormField(
         this.require("#return-order"),
         [new RequiredValidator("Nomor pesanan wajib diisi."), new OrderIdValidator()],
@@ -1835,11 +1836,11 @@
   // src/ui/help/TrackOrderForm.ts
   var DEMO_EMAIL2 = "demo@meowplace.id";
   var TrackOrderForm = class extends AsyncForm {
-    constructor(root, orders, alert, result) {
+    constructor(root, orders, alert2, result) {
       super(root);
       this.orders = orders;
       this.result = result;
-      this.alertElement = alert;
+      this.alertElement = alert2;
       this.orderField = new FormField(
         this.require("#track-order"),
         [new RequiredValidator("Nomor pesanan wajib diisi."), new OrderIdValidator()],
@@ -3054,6 +3055,328 @@
     }
   };
 
+  // src/ui/SharedHistoryModal.ts
+  function escapeHtml2(value) {
+    return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function formatRupiah(amount) {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    }).format(amount || 0);
+  }
+  var SharedHistoryModal = class _SharedHistoryModal {
+    static mount() {
+      if (!document.getElementById("history-modal")) {
+        document.body.insertAdjacentHTML("beforeend", _SharedHistoryModal.modalHTML());
+      }
+      const w = window;
+      if (typeof w.openHistoryModal !== "function") {
+        w.openHistoryModal = (e) => {
+          void _SharedHistoryModal.open(e);
+        };
+      }
+      if (typeof w.closeHistoryModal !== "function") {
+        w.closeHistoryModal = () => _SharedHistoryModal.close();
+      }
+      if (typeof w.searchHistoryByEmail !== "function") {
+        w.searchHistoryByEmail = () => {
+          void _SharedHistoryModal.searchByEmail();
+        };
+      }
+      if (typeof w.showReceiptById !== "function") {
+        w.showReceiptById = (id) => {
+          void _SharedHistoryModal.showReceiptById(id);
+        };
+      }
+      if (typeof w.goToOrderTrackFromHistory !== "function") {
+        w.goToOrderTrackFromHistory = (id, email) => {
+          _SharedHistoryModal.goToTrack(id, email);
+        };
+      }
+      if (typeof w.goToOrderReviewFromHistory !== "function") {
+        w.goToOrderReviewFromHistory = () => {
+          _SharedHistoryModal.goToReview();
+        };
+      }
+    }
+    static modalHTML() {
+      return `
+      <div id="history-modal" class="custom-modal-backdrop" style="display:none;" onclick="if(event.target===this) closeHistoryModal()">
+        <div class="custom-modal-card" style="max-width: 680px;">
+          <div class="modal-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <svg class="icon" style="width:22px; height:22px; color:var(--primary,#F97316);"><use href="#i-receipt" /></svg>
+              <h3 style="font-size:1.15rem; font-weight:700;">Riwayat Pesanan Saya</h3>
+            </div>
+            <button type="button" class="modal-close-btn" onclick="closeHistoryModal()">\u2715</button>
+          </div>
+          <div class="modal-body" style="padding:1.25rem 1.5rem;">
+            <p style="font-size:0.85rem; color:var(--text-muted,#6B7280); margin:0 0 14px;">
+              Daftar pesanan yang pernah kamu checkout di MeowPlace. Kamu bisa melihat ulang struk pembelian, melacak status paket, atau memberi review.
+            </p>
+            <div style="display:flex; gap:8px; margin-bottom:1.25rem;">
+              <input type="email" id="hist-email-input" placeholder="Masukkan email saat checkout..." class="modal-input" style="flex:1;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="searchHistoryByEmail()" style="white-space:nowrap; padding:8px 16px;">
+                Cari Pesanan
+              </button>
+            </div>
+            <div id="history-orders-container" style="max-height: 480px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    }
+    static async open(e) {
+      if (e) e.preventDefault();
+      const modal = document.getElementById("history-modal");
+      if (!modal) return;
+      const emailInput = document.getElementById("hist-email-input");
+      const savedEmail = localStorage.getItem("meow_last_email") || "";
+      if (emailInput && !emailInput.value && savedEmail) {
+        emailInput.value = savedEmail;
+      }
+      modal.style.display = "flex";
+      let localOrders = [];
+      try {
+        localOrders = JSON.parse(localStorage.getItem("meow_order_history") || "[]");
+      } catch {
+        localOrders = [];
+      }
+      if (savedEmail) {
+        await _SharedHistoryModal.searchByEmail();
+      } else if (localOrders.length > 0) {
+        const refreshed = await Promise.all(
+          localOrders.map(async (localOrder) => {
+            try {
+              const res = await fetch(`${config.apiBaseUrl}/orders/${encodeURIComponent(localOrder.id)}`);
+              return res.ok ? await res.json() : localOrder;
+            } catch {
+              return localOrder;
+            }
+          })
+        );
+        localStorage.setItem("meow_order_history", JSON.stringify(refreshed));
+        _SharedHistoryModal.renderCards(refreshed);
+      } else {
+        _SharedHistoryModal.renderCards(localOrders);
+      }
+    }
+    static close() {
+      const modal = document.getElementById("history-modal");
+      if (modal) modal.style.display = "none";
+    }
+    static async searchByEmail() {
+      const emailInput = document.getElementById("hist-email-input");
+      const email = emailInput?.value.trim() || "";
+      const container = document.getElementById("history-orders-container");
+      if (!container) return;
+      if (!email) {
+        let localOrders = [];
+        try {
+          localOrders = JSON.parse(localStorage.getItem("meow_order_history") || "[]");
+        } catch {
+          localOrders = [];
+        }
+        _SharedHistoryModal.renderCards(localOrders);
+        return;
+      }
+      container.innerHTML = '<p style="text-align:center; padding:1.5rem; color:#6B7280;">Memuat riwayat pesanan dari database\u2026</p>';
+      try {
+        const res = await fetch(`${config.apiBaseUrl}/orders/history?email=${encodeURIComponent(email)}`);
+        if (!res.ok) throw new Error("Gagal memuat pesanan");
+        const orders = await res.json();
+        localStorage.setItem("meow_last_email", email);
+        if (orders.length > 0) {
+          localStorage.setItem("meow_order_history", JSON.stringify(orders));
+        }
+        _SharedHistoryModal.renderCards(orders);
+      } catch {
+        let localOrders = [];
+        try {
+          localOrders = JSON.parse(localStorage.getItem("meow_order_history") || "[]");
+        } catch {
+          localOrders = [];
+        }
+        _SharedHistoryModal.renderCards(localOrders);
+      }
+    }
+    static renderCards(orders) {
+      const container = document.getElementById("history-orders-container");
+      if (!container) return;
+      if (!orders || orders.length === 0) {
+        container.innerHTML = `
+        <div style="text-align:center; padding: 2.5rem 1rem;">
+          <span style="font-size:3rem; display:block; margin-bottom:10px;">\u{1F4E6}</span>
+          <h4 style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">Belum Ada Riwayat Pesanan</h4>
+          <p style="font-size:0.85rem; color:#6B7280; margin-bottom:16px;">Semua pesanan yang kamu buat di MeowPlace akan tersimpan otomatis di sini.</p>
+          <button class="btn btn-primary btn-sm" onclick="closeHistoryModal()">Tutup</button>
+        </div>
+      `;
+        return;
+      }
+      container.innerHTML = orders.map((o) => {
+        const dt = new Date(o.createdAt || Date.now()).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+        const itemsList = (o.items || []).map((i) => {
+          const pName = i.product?.name || i.productId;
+          return `<div style="font-size:0.83rem; color:#374151;">\u2022 ${escapeHtml2(pName)} <strong>(${i.qty}\xD7)</strong></div>`;
+        }).join("");
+        const safeId = escapeHtml2(o.id);
+        const safeEmail = escapeHtml2(o.email || "");
+        return `
+          <div style="border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 16px; background: #FFF; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div>
+                <span style="font-size:0.72rem; color:#6B7280; text-transform:uppercase;">Nomor Pesanan</span>
+                <div style="font-size:1.05rem; font-weight:700; color:var(--primary,#F97316);">${safeId}</div>
+                <span style="font-size:0.75rem; color:#6B7280;">\u{1F4C5} ${dt}</span>
+              </div>
+              <span class="status-badge status-${escapeHtml2(o.status)}">${escapeHtml2(o.status)}</span>
+            </div>
+
+            <div style="margin: 8px 0; background: #FDFBF7; padding: 8px 12px; border-radius: 8px; border: 1px solid #FED7AA;">
+              ${itemsList}
+            </div>
+
+            <div style="font-size:0.78rem; color:#4B5563; display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
+              <span>\u{1F69A} ${escapeHtml2(o.courier || "Kurir MeowPlace")}</span>
+              ${o.resi ? `<span>\u{1F4E6} Resi: <strong>${escapeHtml2(o.resi)}</strong></span>` : ""}
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #E5E7EB; padding-top:10px; margin-top:8px; flex-wrap:wrap; gap:8px;">
+              <div>
+                <span style="font-size:0.72rem; color:#6B7280;">Total Belanja (${escapeHtml2(o.paymentMethod || "QRIS")})</span>
+                <div style="font-weight:700; font-size:1rem; color:#2B1B12;">${formatRupiah(o.total)}</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-outline btn-sm" onclick="showReceiptById('${safeId}')">\u{1F9FE} Struk</button>
+                <button class="btn btn-outline btn-sm" onclick="goToOrderTrackFromHistory('${safeId}', '${safeEmail}')">\u{1F69A} Lacak</button>
+                ${o.status === "sampai" ? `<button class="btn btn-primary btn-sm" onclick="goToOrderReviewFromHistory()">\u2B50 Ulas</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+    static async showReceiptById(orderId) {
+      try {
+        const res = await fetch(`${config.apiBaseUrl}/orders/${encodeURIComponent(orderId)}`);
+        if (!res.ok) throw new Error("Gagal mengambil data pesanan.");
+        const order = await res.json();
+        _SharedHistoryModal.close();
+        const w = window;
+        if (typeof w.openReceiptModal === "function") {
+          w.openReceiptModal(order);
+        }
+      } catch (err) {
+        alert("Gagal membuka struk: " + (err instanceof Error ? err.message : String(err)));
+      }
+    }
+    static goToTrack(orderId, email) {
+      const isHelpPage = document.body.dataset.page === "bantuan";
+      if (isHelpPage) {
+        _SharedHistoryModal.close();
+        const orderInput = document.getElementById("track-order");
+        const emailInput = document.getElementById("track-email");
+        const trackForm = document.querySelector("[data-track-form]");
+        const section = document.getElementById("lacak-pesanan");
+        if (orderInput) orderInput.value = orderId;
+        if (emailInput) emailInput.value = email;
+        section?.scrollIntoView({ behavior: "smooth", block: "start" });
+        trackForm?.requestSubmit();
+        return;
+      }
+      window.location.href = `bantuan.html?order=${encodeURIComponent(orderId)}&email=${encodeURIComponent(email)}#lacak-pesanan`;
+    }
+    static goToReview() {
+      const isHelpPage = document.body.dataset.page === "bantuan";
+      if (isHelpPage) {
+        _SharedHistoryModal.close();
+        document.getElementById("penilaian")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      window.location.href = "bantuan.html#penilaian";
+    }
+  };
+
+  // src/ui/SharedNavbar.ts
+  var SharedNavbar = class {
+    static mount() {
+      const header = document.querySelector("[data-header]");
+      if (!header) return;
+      const isHelpPage = document.body.dataset.page === "bantuan";
+      const prefix = isHelpPage ? "index.html" : "";
+      const chatHref = isHelpPage ? "#hubungi" : "#kontak";
+      header.innerHTML = `
+      <div class="container header-inner">
+        <a href="${prefix}#beranda" class="logo" aria-label="MeowPlace, kembali ke beranda">
+          <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M8 15 6.5 4.5l8.5 6h10l8.5-6L32 15c1.6 2.2 2.5 4.6 2.5 7.2C34.5 30 28 35 20 35S5.5 30 5.5 22.2C5.5 19.6 6.4 17.2 8 15Z" fill="#F97316" />
+            <path d="M9.6 12.6 9 8.6l3.6 2.6ZM30.4 12.6l.6-4-3.6 2.6Z" fill="#FED7AA" />
+            <circle cx="14.5" cy="22" r="2.2" fill="#2B1B12" />
+            <circle cx="25.5" cy="22" r="2.2" fill="#2B1B12" />
+            <path d="M18.2 26.4h3.6L20 28.5Z" fill="#2B1B12" />
+          </svg>
+          <span class="logo-text">Meow<span>Place</span></span>
+        </a>
+
+        <nav class="navbar" id="navbar" data-navbar aria-label="Navigasi utama">
+          <div class="navbar-top">
+            <span class="logo-text">Meow<span>Place</span></span>
+            <button class="icon-btn" type="button" data-nav-close aria-label="Tutup menu">
+              <svg class="icon"><use href="#i-close" /></svg>
+            </button>
+          </div>
+
+          <ul class="navbar-list" data-nav-list>
+            <li><a href="${prefix}#beranda" class="navbar-link" data-nav-link>Beranda</a></li>
+            <li><a href="${prefix}#kategori" class="navbar-link" data-nav-link>Kategori</a></li>
+            <li><a href="${prefix}#promo" class="navbar-link" data-nav-link>Promo</a></li>
+            <li><a href="${prefix}#belanja" class="navbar-link" data-nav-link>Belanja</a></li>
+            <li><a href="${prefix}#testimoni" class="navbar-link" data-nav-link>Testimoni</a></li>
+            <li><a href="bantuan.html" class="navbar-link${isHelpPage ? " is-active" : ""}"${isHelpPage ? ' aria-current="page"' : ""}>Bantuan &amp; Lacak</a></li>
+            <li class="nav-indicator" data-nav-indicator aria-hidden="true"></li>
+          </ul>
+
+          <div class="navbar-bottom">
+            <p>Butuh bantuan memilih?</p>
+            <a href="${chatHref}" class="navbar-contact" data-nav-link>
+              <svg class="icon"><use href="#i-chat" /></svg> Chat dokter hewan
+            </a>
+          </div>
+        </nav>
+
+        <div class="header-actions">
+          <button class="icon-btn" type="button" data-search-open aria-label="Cari produk" aria-keyshortcuts="/">
+            <svg class="icon"><use href="#i-search" /></svg>
+          </button>
+          <button class="icon-btn" type="button" data-wish-open aria-label="Lihat favorit">
+            <svg class="icon"><use href="#i-heart" /></svg>
+            <span class="count-badge" data-wish-count hidden>0</span>
+          </button>
+          <button class="icon-btn" type="button" data-cart-open aria-label="Buka keranjang" aria-controls="keranjang">
+            <svg class="icon"><use href="#i-bag" /></svg>
+            <span class="count-badge" data-cart-count hidden>0</span>
+          </button>
+          <button class="icon-btn" type="button" onclick="openHistoryModal()" aria-label="Riwayat pesanan" title="Riwayat Pesanan">
+            <svg class="icon"><use href="#i-receipt" /></svg>
+          </button>
+          <button class="icon-btn nav-toggle" type="button" data-nav-open aria-label="Buka menu" aria-controls="navbar" aria-expanded="false">
+            <svg class="icon"><use href="#i-menu" /></svg>
+          </button>
+        </div>
+      </div>
+    `;
+    }
+  };
+
   // src/main.ts
   function createServices() {
     const storage = StorageFactory.create();
@@ -3082,6 +3405,8 @@
         return new HomePage(app2);
     }
   }
+  SharedNavbar.mount();
+  SharedHistoryModal.mount();
   var app = new App(createServices());
   app.start(createPage(app));
 })();

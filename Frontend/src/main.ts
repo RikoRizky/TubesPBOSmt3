@@ -19,6 +19,8 @@ import { MockNewsletterService } from './services/mock/MockNewsletterService';
 import { MockOrderService } from './services/mock/MockOrderService';
 import { MockProductRepository } from './services/mock/MockProductRepository';
 import { StorageFactory } from './services/storage/StorageFactory';
+import { SharedHistoryModal } from './ui/SharedHistoryModal';
+import { SharedNavbar } from './ui/SharedNavbar';
 
 function createServices(): AppServices {
   const storage = StorageFactory.create();
@@ -50,6 +52,9 @@ function createPage(app: App): Page {
       return new HomePage(app);
   }
 }
+
+SharedNavbar.mount();
+SharedHistoryModal.mount();
 
 const app = new App(createServices());
 app.start(createPage(app));

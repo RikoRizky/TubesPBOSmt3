@@ -61,65 +61,8 @@
   <div class="scroll-progress" aria-hidden="true"><span data-progress-bar></span></div>
 
 
-  <!-- ========== HEADER ========== -->
-  <header class="header" data-header>
-    <div class="container header-inner">
-
-      <a href="index.html" class="logo" aria-label="MeowPlace, kembali ke beranda">
-        <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M8 15 6.5 4.5l8.5 6h10l8.5-6L32 15c1.6 2.2 2.5 4.6 2.5 7.2C34.5 30 28 35 20 35S5.5 30 5.5 22.2C5.5 19.6 6.4 17.2 8 15Z" fill="#F97316" />
-          <path d="M9.6 12.6 9 8.6l3.6 2.6ZM30.4 12.6l.6-4-3.6 2.6Z" fill="#FED7AA" />
-          <circle cx="14.5" cy="22" r="2.2" fill="#2B1B12" />
-          <circle cx="25.5" cy="22" r="2.2" fill="#2B1B12" />
-          <path d="M18.2 26.4h3.6L20 28.5Z" fill="#2B1B12" />
-        </svg>
-        <span class="logo-text">Meow<span>Place</span></span>
-      </a>
-
-      <nav class="navbar" id="navbar" data-navbar aria-label="Navigasi utama">
-        <div class="navbar-top">
-          <span class="logo-text">Meow<span>Place</span></span>
-          <button class="icon-btn" type="button" data-nav-close aria-label="Tutup menu">
-            <svg class="icon"><use href="#i-close" /></svg>
-          </button>
-        </div>
-
-        <ul class="navbar-list" data-nav-list>
-          <li><a href="index.html#beranda" class="navbar-link" data-nav-link>Beranda</a></li>
-          <li><a href="index.html#kategori" class="navbar-link" data-nav-link>Kategori</a></li>
-          <li><a href="index.html#promo" class="navbar-link" data-nav-link>Promo</a></li>
-          <li><a href="index.html#belanja" class="navbar-link" data-nav-link>Belanja</a></li>
-          <li><a href="index.html#testimoni" class="navbar-link" data-nav-link>Testimoni</a></li>
-          <li class="nav-indicator" data-nav-indicator aria-hidden="true"></li>
-        </ul>
-
-        <div class="navbar-bottom">
-          <p>Butuh bantuan memilih?</p>
-          <a href="#hubungi" class="navbar-contact" data-nav-link>
-            <svg class="icon"><use href="#i-chat" /></svg> Chat dokter hewan
-          </a>
-        </div>
-      </nav>
-
-      <div class="header-actions">
-        <button class="icon-btn" type="button" data-search-open aria-label="Cari produk" aria-keyshortcuts="/">
-          <svg class="icon"><use href="#i-search" /></svg>
-        </button>
-        <button class="icon-btn" type="button" data-wish-open aria-label="Lihat favorit">
-          <svg class="icon"><use href="#i-heart" /></svg>
-          <span class="count-badge" data-wish-count hidden>0</span>
-        </button>
-        <button class="icon-btn" type="button" data-cart-open aria-label="Buka keranjang" aria-controls="keranjang">
-          <svg class="icon"><use href="#i-bag" /></svg>
-          <span class="count-badge" data-cart-count hidden>0</span>
-        </button>
-        <button class="icon-btn nav-toggle" type="button" data-nav-open aria-label="Buka menu" aria-controls="navbar" aria-expanded="false">
-          <svg class="icon"><use href="#i-menu" /></svg>
-        </button>
-      </div>
-
-    </div>
-  </header>
+  <!-- ========== HEADER (dirender oleh SharedNavbar.ts) ========== -->
+  <header class="header" data-header></header>
 
 
   <!-- ========== PENCARIAN PRODUK ========== -->
@@ -1766,16 +1709,22 @@
         if (activeIdx === -1) activeIdx = 0;
 
         const stepsHtml = steps.map((label, i) => {
-          const state = i < activeIdx || status.toLowerCase() === 'selesai'
+          const isFinalStep = isRejected || status.toLowerCase() === 'selesai';
+          const isRejectedDot = isRejected && i === activeIdx;
+          const state = isRejectedDot
             ? 'is-done'
-            : i === activeIdx
-              ? 'is-current'
-              : 'is-pending';
+            : (i < activeIdx || isFinalStep)
+              ? 'is-done'
+              : i === activeIdx
+                ? 'is-current'
+                : 'is-pending';
+          const dotStyle = isRejectedDot ? 'style="background:#DC2626; border-color:#DC2626; color:#FFF;"' : '';
+          const dotIcon = isRejectedDot ? '<svg class="icon"><use href="#i-close"/></svg>' : '<svg class="icon"><use href="#i-check"/></svg>';
           return `
             <li class="track-step ${state}">
-              <span class="track-dot"><svg class="icon"><use href="#i-check"/></svg></span>
-              <p class="track-step-label">${label}</p>
-              <p class="track-step-time">${i <= activeIdx ? 'Tercatat' : 'Menunggu'}</p>
+              <span class="track-dot" ${dotStyle}>${dotIcon}</span>
+              <p class="track-step-label" ${isRejectedDot ? 'style="color:#B91C1C;"' : ''}>${label}</p>
+              <p class="track-step-time">${isRejectedDot ? 'Selesai (Ditolak)' : (i <= activeIdx ? 'Tercatat' : 'Menunggu')}</p>
             </li>`;
         }).join('');
 
@@ -1787,6 +1736,62 @@
         };
         const createdText = new Date(data.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
         const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const pillStyle = isRejected
+          ? 'style="background:#FEE2E2; color:#B91C1C;"'
+          : status.toLowerCase() === 'selesai'
+            ? 'style="background:#DCFCE7; color:#166534;"'
+            : '';
+
+        let extraSectionHtml = '';
+        if (isRejected) {
+          extraSectionHtml = `
+            <div class="form-alert form-alert--error" style="margin-top:14px;">
+              <p><strong>Pengajuan Ditolak.</strong> Mohon maaf, pengajuan pengembalian ini ditolak oleh tim kami dan proses tiket telah selesai.</p>
+            </div>`;
+        } else if (status.toLowerCase() === 'disetujui') {
+          if (data.refundAccount) {
+            extraSectionHtml = `
+              <div style="margin-top:14px; padding:12px 14px; border-radius:12px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; font-size:0.88rem;">
+                <p style="margin:0;"><strong>✓ Rekening Refund Tersimpan:</strong> ${esc(data.refundAccount)}.<br>Tim kami sedang memproses transfer pengembalian dana Anda.</p>
+              </div>`;
+          } else {
+            extraSectionHtml = `
+              <div style="margin-top:16px; padding:16px; border:1px solid #FED7AA; background:#FFF7ED; border-radius:14px;">
+                <h4 style="font-size:0.95rem; font-weight:700; margin-bottom:4px; color:#9A3412;">Pengajuan Disetujui! Isi Rekening Pengembalian Dana</h4>
+                <p style="font-size:0.82rem; color:#7C2D12; margin-bottom:12px;">Masukkan rekening bank atau e-wallet tujuan agar kami bisa segera mentransfer dana refund.</p>
+                <form class="form-grid" onsubmit="submitRefundAccount(event, '${esc(data.orderId)}', '${esc(data.email)}')">
+                  <div class="field">
+                    <label for="ref-bank">Bank / E-Wallet</label>
+                    <div class="input-wrap">
+                      <input id="ref-bank" type="text" placeholder="Contoh: BCA / BRI / GoPay / DANA" required style="padding-left:14px;">
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="ref-acc">No. Rekening / No. HP</label>
+                    <div class="input-wrap">
+                      <input id="ref-acc" type="text" placeholder="Contoh: 1234567890" required style="padding-left:14px;">
+                    </div>
+                  </div>
+                  <div class="field field--full">
+                    <label for="ref-holder">Nama Pemilik Rekening</label>
+                    <div class="input-wrap">
+                      <input id="ref-holder" type="text" placeholder="Nama lengkap sesuai rekening" required style="padding-left:14px;">
+                    </div>
+                  </div>
+                  <div class="field--full form-actions">
+                    <button type="submit" id="ref-submit-btn" class="btn btn-primary">
+                      <span>Simpan Rekening Refund</span> <svg class="icon icon-arrow"><use href="#i-arrow-right" /></svg>
+                    </button>
+                  </div>
+                </form>
+              </div>`;
+          }
+        } else if (status.toLowerCase() === 'selesai') {
+          extraSectionHtml = `
+            <div style="margin-top:14px; padding:12px 14px; border-radius:12px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; font-size:0.88rem;">
+              <p style="margin:0;"><strong>✓ Pengembalian Selesai!</strong>${data.refundAccount ? ` Dana telah diproses ke <strong>${esc(data.refundAccount)}</strong>.` : ' Proses pengembalian barang/dana telah diselesaikan.'}</p>
+            </div>`;
+        }
 
         resultBox.innerHTML = `
           <div class="track-head">
@@ -1794,15 +1799,16 @@
               <p class="track-label">Nomor tiket pengembalian</p>
               <p class="track-id">${esc(data.ticket)}</p>
             </div>
-            <span class="status-pill">${esc(status)}</span>
+            <span class="status-pill" ${pillStyle}>${esc(status)}</span>
           </div>
-          <ol class="track-steps is-ready" style="--p:${(activeIdx / Math.max(1, steps.length - 1)).toFixed(3)}">${stepsHtml}</ol>
+          <ol class="track-steps is-ready" style="--p:${(activeIdx / Math.max(1, steps.length - 1)).toFixed(3)}; grid-template-columns: repeat(${steps.length}, minmax(0, 1fr));">${stepsHtml}</ol>
           <dl class="track-meta">
             <div><dt>No. Pesanan</dt><dd>${esc(data.orderId)}</dd></div>
             <div><dt>Alasan</dt><dd>${esc(reasonMap[data.reason] || data.reason)}</dd></div>
             <div><dt>Tanggal Ajuan</dt><dd>${esc(createdText)}</dd></div>
             <div><dt>Catatan</dt><dd>${esc(data.note || '-')}</dd></div>
           </dl>
+          ${extraSectionHtml}
         `;
         resultBox.style.display = 'block';
       } catch (err) {
@@ -1812,6 +1818,43 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span>Cek progres</span> <svg class="icon icon-arrow"><use href="#i-arrow-right" /></svg>';
+      }
+    }
+
+    async function submitRefundAccount(e, orderId, email) {
+      e.preventDefault();
+      const btn = document.getElementById('ref-submit-btn');
+      const payload = {
+        orderId,
+        email,
+        bankName: document.getElementById('ref-bank').value.trim(),
+        accountNumber: document.getElementById('ref-acc').value.trim(),
+        accountHolder: document.getElementById('ref-holder').value.trim()
+      };
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Menyimpan…</span>';
+      }
+
+      try {
+        const res = await fetch('http://localhost:5050/api/returns/refund-account', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(body?.message || 'Gagal menyimpan rekening refund.');
+        }
+        await checkReturnProgress(new Event('submit', { cancelable: true }));
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Simpan Rekening Refund</span> <svg class="icon icon-arrow"><use href="#i-arrow-right" /></svg>';
+        }
       }
     }
 
